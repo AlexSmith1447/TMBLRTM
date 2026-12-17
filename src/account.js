@@ -16,7 +16,25 @@ async function readProfile(){
  if(!res.ok)throw Error("Not signed in");
  const body=await res.json();return body.profile;
 }
+// All mounted feeds, including the retained mobile photo grid, use one guest library.
+function useGuestItems(key){
+ const [items,setItems]=useState(()=>{
+  try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}
+ });
+ const toggle=post=>{
+  const next={...items};
+  if(next[post.id])delete next[post.id];else next[post.id]=post;
+  setItems(next);
+  try{localStorage.setItem(key,JSON.stringify(next))}catch{
+   return false;
+  }
+  return true;
+ };
+ return [items,toggle];
+}
 export function usePseudoAccount(){
+ const [likes,likeGuest]=useGuestItems("tm2-likes");
+ const [saved,saveGuest]=useGuestItems("tm2-saved");
  const [status,setStatus]=useState({loading:true,configured:false,signedIn:false});
  const [profile,setProfile]=useState(empty);
  const [error,setError]=useState("");
@@ -28,9 +46,9 @@ export function usePseudoAccount(){
   try{
    const response=await fetch("/api/account?mode=status",{cache:"no-store",credentials:"same-origin"});
    const info=await response.json();const configured=Boolean(info.configured),signedIn=Boolean(info.signedIn);
+   const loaded=signedIn?{...empty,...await readProfile()}:empty;
+   update(loaded);
    setStatus({loading:false,configured,signedIn});
-   if(signedIn)update({...empty,...await readProfile()});
-   else update(empty);
   }catch{setStatus({loading:false,configured:false,signedIn:false});setError("Profile connection unavailable")}
  },[]);
  useEffect(()=>{refresh()},[refresh]);
@@ -54,6 +72,7 @@ export function usePseudoAccount(){
   catch(e){setError(e.message);return false}finally{setPending(false)}
  };
  const item=async(kind,id,active,post)=>{
+  setError("");
   if(!status.signedIn){setError("Sign in to save your changes across devices");return false}
   const old=current.current;
   const next={...old};
@@ -93,5 +112,11 @@ export function usePseudoAccount(){
   try{const data=await call({action:"import",profile:local});update({...empty,...data.profile});return true}
   catch(e){setError(e.message);return false}finally{setPending(false)}
  };
- return {status,profile,error,pending,login,logout,refresh,follow,like,save,draft,avatar,importLocal};
+ function guest(toggle,post){
+  if(!toggle(post))setError("Browser storage is full. This change only lasts until you reload.");
+ }
+ return {status,profile,error,pending,login,logout,refresh,follow,like,save,draft,avatar,importLocal,
+  library:status.signedIn?{likes:profile.likes,saved:profile.saved,like,save}:
+   {likes,saved,like:p=>guest(likeGuest,p),save:p=>guest(saveGuest,p)}};
+
 }

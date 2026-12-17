@@ -1,7 +1,7 @@
-import React,{useEffect,useState,useRef} from "react";
+import React,{useEffect,useState,useRef,useMemo} from "react";
 import {createRoot} from "react-dom/client";
-import {Home,Compass,Heart,Bookmark,CalendarDays,Users,ChevronRight,Menu,Sun,Moon,Info,Camera,Quote,Type,Link2,MessageSquare,Video,Headphones,Plus,ExternalLink,X,ArrowLeft,ArrowRight,Search,Clock3,SlidersHorizontal,BookOpen,Archive,Check} from "lucide-react";
-import CultureTimeline from "./CultureTimeline.jsx";
+import {Home,Compass,Tag,Heart,Bookmark,CalendarDays,Users,ChevronRight,Menu,Sun,Moon,Info,Camera,Quote,Type,Link2,MessageSquare,Video,Headphones,Plus,ExternalLink,X,ArrowLeft,ArrowRight,Search,Clock3,SlidersHorizontal,BookOpen,Archive,Check} from "lucide-react";
+import {matches,rememberQuery} from "./browsing.js";
 import LiveArchive from "./LiveArchive.jsx";
 import MobileTumblr from "./MobileTumblr.jsx";
 import AccountPanel from "./AccountPanel.jsx";
@@ -12,18 +12,31 @@ import "./search.css";
 import "./classic2012.css";
 import "./iphone2012.css";
 import "./discovery.css";
+import "./era.css";
 
 const read=(key,def)=>{try{return JSON.parse(localStorage.getItem(key))??def}catch{return def}};
 const userDate=()=>read("tm-date","2012-12-31");
 const formats=[["text","Text",Type],["photo","Photo",Camera],["quote","Quote",Quote],["link","Link",Link2],["chat","Chat",MessageSquare],["audio","Audio",Headphones],["video","Video",Video]];
 const phoneViewport=()=>typeof window!=="undefined"&&(window.matchMedia("(max-width: 700px)").matches||(/iPhone|iPod|Android.+Mobile/i.test(navigator.userAgent)&&window.innerWidth<1024));
 const validBlog=raw=>{let name=raw.trim().toLowerCase().replace(/^https?:\/\//,"").replace(/^www\./,"").replace(/\.tumblr\.com.*$/,"").replace(/\/.*$/,"");return /^[a-z0-9_-]{1,64}$/.test(name)?name:null};
+function DateSlider({date,draft}){
+ const [day,setDay]=useState(Date.parse(date)/86400000);
+ const label=new Date(day*86400000).toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric",timeZone:"UTC"});
+ return <label className="era-date">
+  <output>{label}</output>
+  <input type="range" aria-label="Historical cutoff" aria-valuetext={label}
+   min={Date.UTC(2009,0,1)/86400000} max={Date.UTC(2015,11,31)/86400000}
+   value={day} onChange={e=>{setDay(+e.target.value);draft.current=new Date(+e.target.value*86400000).toISOString().slice(0,10)}}/>
+  <span>2009 <b>2015</b></span>
+ </label>
+}
 function App(){
   const account=usePseudoAccount();
   const [accountOpen,setAccountOpen]=useState(false);
   const [date,setDate]=useState(userDate);
   const [tab,setTab]=useState("dashboard");
   const [filterType,setFilterType]=useState("all");
+  const [visit,setVisit]=useState(0);
   const [tag,setTag]=useState("");
   const [blog,setBlog]=useState("");
   const [night,setNight]=useState(()=>read("tm-dark",false));
@@ -36,7 +49,13 @@ function App(){
   const [savedBlogs,setSavedBlogs]=useState(()=>{const v=read("tm-follows",["staff"]);return v.length===2&&v[0]==="staff"&&v[1]==="internetghost"?["staff"]:v});
   const followed=account.status.signedIn?account.profile.follows:savedBlogs;
   const userNotes=account.status.signedIn?account.profile.drafts:notes;
-  const [drawer,setDrawer]=useState(false);
+  const [drawer,showDrawer]=useState(false);
+  const draftDate=useRef(null);
+  const setDrawer=open=>{
+    if(!open&&draftDate.current)setDate(draftDate.current);
+    draftDate.current=null;
+    showDrawer(open);
+  };
   const [toolTab,setToolTab]=useState("time");
   const [importMode,setImportMode]=useState("blog");
   const [importValue,setImportValue]=useState("");
@@ -55,11 +74,11 @@ function App(){
     if(account.status.signedIn)account.follow(name);
     else setSavedBlogs(prev=>prev.includes(name)?prev.filter(x=>x!==name):[name,...prev])
   };
-  const view=key=>{setTab(key);setTag("");setBlog("");setFilterType("all");setMobile(false)};
+  const view=key=>{if(key==="explore")setVisit(v=>v+1);setTab(key);setTag("");setBlog("");setFilterType("all");setMobile(false)};
   const browseBlog=name=>{setBlog(name);setTag("");setTab("dashboard");setFilterType("all");setDrawer(false);setMobile(false)};
-  const browseTag=name=>{setTag(name);setBlog("");setTab("explore");setFilterType("all");setDrawer(false);setMobile(false)};
+  const browseTag=name=>{name=name.trim().replace(/^#/,"").trim();if(!name)return;rememberQuery(name);setVisit(v=>v+1);setTag(name);setBlog("");setTab("explore");setFilterType("all");setDrawer(false);setMobile(false)};
   const browseType=type=>{setFilterType(type);setTab("dashboard");setTag("");setBlog("")};
-  const navigateEvent=event=>{setDate(event.date);browseTag(event.tags?.[0]||"nostalgia")};
+
   const saveNote=()=>{
     if(!draft.text.trim())return;
     const p={id:String(Date.now()),blog:account.status.signedIn?account.profile.handle:"my-time-capsule",date,
@@ -67,18 +86,16 @@ function App(){
     if(account.status.signedIn)account.draft({...p,tags:draft.tags});else setNotes([p,...notes]);
     setDraft({title:"",text:"",tags:""});setShowEditor(false);setTab("notes")
   };
-  const goSearch=e=>{e.preventDefault();const value=search.trim().replace(/^#/,"");if(value){browseTag(value);setSearch("");setSearchOpen(false)}};
-  const profileGraph=buildPostGraph([
-    ...Object.values(account.status.signedIn?account.profile.likes:read("tm2-likes",{})),
-    ...Object.values(account.status.signedIn?account.profile.saved:read("tm2-saved",{}))
-   ],{liked:account.status.signedIn?account.profile.likes:read("tm2-likes",{}),saved:account.status.signedIn?account.profile.saved:read("tm2-saved",{}),followed});
-  const candidateTags=chooseGraphTopics(profileGraph,0,10);
-  const suggestions=candidateTags.filter(x=>!search.trim()||x.includes(search.toLowerCase())).slice(0,4);
-  const matchingBlogs=followed.filter(x=>!search.trim()||x.includes(search.toLowerCase())).slice(0,2);
+  const goSearch=e=>{e.preventDefault();const value=search.trim().replace(/^#/,"");if(!value){view("explore");setSearchOpen(false);return}if(value){if(value.startsWith("@")&&validBlog(value.slice(1)))browseBlog(validBlog(value.slice(1)));else browseTag(value);setSearch("");setSearchOpen(false)}};
+  const {likes,saved}=account.library;
+  const candidateTags=useMemo(()=>chooseGraphTopics(buildPostGraph([],{liked:likes,saved,followed}),0,10),[likes,saved,followed]);
+  const suggestions=matches(search,candidateTags).slice(0,6);
+  const matchingBlogs=[...new Set([...(search.trim()?[validBlog(search.replace(/^@/,""))]:[]),...followed.filter(x=>x.includes(search.toLowerCase()))])].filter(Boolean).slice(0,3);
   const submitImport=e=>{e.preventDefault();const value=importValue.trim().replace(/^#/,"");if(!value){setImportError("Enter a blog or tag.");return}if(importMode==="blog"){const name=validBlog(value);if(!name){setImportError("Enter a valid Tumblr blog name.");return}if(!followed.includes(name))toggleFollow(name);browseBlog(name)}else{browseTag(value)}setImportError("");setImportValue("")};
   const title=tab==="explore"?"Explore":tab==="likes"?"Likes":tab==="saved"?"Saved posts":tab==="notes"?"Posts":"Dashboard";
-  return <div data-tm-ui-release="iphone2012-v1" className={"app classic immersive"+(night?" night":"")+(phoneUI?" has-iphone-ui":"")}>
-    {phoneUI?<MobileTumblr account={account} date={date} tab={tab} blog={blog} tag={tag} filterType={filterType} followed={followed} notes={userNotes} suggestedTags={candidateTags} onToggleFollow={toggleFollow} onView={view} onTag={browseTag} onBlog={browseBlog} onType={browseType} onNewText={()=>setShowEditor(true)} onTime={()=>{setToolTab("time");setDrawer(true)}}/>:<>
+  return <div data-tm-ui-release="era-v3" className={"app classic immersive"+(night?" night":"")+(phoneUI?" has-iphone-ui":"")}>
+    {account.error&&account.error!=="Profile connection unavailable"&&<div role="alert" className="era-account-error">{account.error}</div>}
+    {phoneUI?<MobileTumblr account={account} date={date} tab={tab} blog={blog} tag={tag} filterType={filterType} followed={followed} notes={userNotes} suggestedTags={candidateTags} onToggleFollow={toggleFollow} onView={view} onTag={browseTag} onBlog={browseBlog} onType={browseType} onNewText={()=>setShowEditor(true)} onPrefs={()=>{setToolTab("settings");setDrawer(true)}} onTime={()=>{setToolTab("time");setDrawer(true)}}/>:<>
     <header className="classic-topbar"><div className="classic-top-inner">
       <button className="classic-logo" onClick={()=>view("dashboard")} title="Dashboard">tumblr<span>.</span></button>
       <nav className={"classic-topnav"+(mobile?" expanded":"")} aria-label="Main navigation">
@@ -94,10 +111,11 @@ function App(){
         {suggestions.map((name,i)=><button type="button" key={name} className="tm-search-suggestion" onClick={()=>{browseTag(name);setSearchOpen(false);setSearch("")}}><span className={"tm-search-icon n"+i}>#</span><span><strong>{name}</strong><small>Browse posts</small></span><ChevronRight size={13}/></button>)}
         {matchingBlogs.length>0&&<><div className="tm-search-title">Blogs</div>{matchingBlogs.map((name,i)=><button type="button" key={name} className="tm-search-suggestion" onClick={()=>{browseBlog(name);setSearchOpen(false);setSearch("")}}><span className={"tm-search-icon b"+i}>{name[0].toUpperCase()}</span><span><strong>{name}</strong><small>Visit blog</small></span><ChevronRight size={13}/></button>)}</>}
         {suggestions.length===0&&matchingBlogs.length===0&&<div className="tm-search-noresults">Press Enter to search #{search.trim()}</div>}
-        <button type="button" className="tm-search-all" onClick={goSearch}>Explore more tags <ArrowRight size={13}/></button>
+        <button type="button" className="tm-search-all" onClick={goSearch}>{search.trim()?"Search":"Explore"} <ArrowRight size={13}/></button>
       </div>}
     </div>
       <div className="classic-top-utils">
+        <button title="Preferences" aria-label="Preferences" onClick={()=>{setToolTab("settings");setDrawer(true)}} className="tm-secret-trigger"><SlidersHorizontal size={16}/></button>
         <button className="tm-secret-trigger" onClick={()=>{setToolTab("time");setDrawer(true)}} title="Time Machine" aria-label="Open Time Machine" aria-haspopup="dialog"><Clock3 size={17}/></button>
         <button className="classic-menu" onClick={()=>setMobile(!mobile)} title="Open menu" aria-label="Open navigation"><Menu size={20}/></button>
       </div>
@@ -108,8 +126,8 @@ function App(){
           {formats.map(([kind,label,Icon])=><button key={kind} onClick={()=>kind==="text"?setShowEditor(true):browseType(kind)} title={kind==="text"?"Create a local draft":"Show "+label.toLowerCase()+" posts"}><span className={"classic-composer-icon "+kind}>{kind==="text"?<span>Aa</span>:<Icon size={24} strokeWidth={2.6}/>}</span><small>{label}</small></button>)}
         </div></div>}
         {tab==="notes"?<section className="classic-notes"><div className="classic-page-heading"><h1>Posts</h1><p>Your private drafts</p></div><button onClick={()=>setShowEditor(true)} className="classic-new-note"><Plus size={16}/> New post</button>{userNotes.length===0?<p className="classic-no-notes">No drafts yet.</p>:userNotes.map(p=><article key={p.id} className="classic-note"><small>{p.date}</small><h2>{p.title||"Untitled"}</h2><p>{p.text}</p><span>{p.tags?.map(t=>"#"+t).join(" ")}</span></article>)}</section>:
-         <><div className="classic-bar"><h1>{title}{blog&&<span> / {blog}</span>}{tag&&<span> / #{tag}</span>}{filterType!=="all"&&<span> / {filterType} posts</span>}</h1>{(blog||tag||filterType!=="all")&&<button onClick={()=>view("dashboard")}>Clear <X size={12}/></button>}</div>
-         <LiveArchive account={account} immersive date={date} tab={tab} initialBlog={blog} initialTag={tag} onBlog={browseBlog} onTag={browseTag} followed={followed} onToggleFollow={toggleFollow} initialType={filterType}/></>}
+         <><div className={"classic-bar"+(tab==="dashboard"&&!blog&&filterType==="all"?" era-home":"")}><h1>{title}{blog&&<span> / {blog}</span>}{tag&&<span> / #{tag}</span>}{filterType!=="all"&&<span> / {filterType} posts</span>}</h1>{(blog||tag||filterType!=="all")&&<button onClick={()=>view("dashboard")}>Clear <X size={12}/></button>}</div>
+         <LiveArchive key={visit} account={account} immersive date={date} tab={tab} initialBlog={blog} initialTag={tag} onBlog={browseBlog} onTag={browseTag} followed={followed} onToggleFollow={toggleFollow} initialType={filterType}/></>}
       </div>
       <aside className="classic-sidebar">
         <div className="classic-profile"><button type="button" className="tm-account-sidebar-button classic-profile-top" onClick={()=>setAccountOpen(true)}>
@@ -119,28 +137,21 @@ function App(){
           <div className="classic-community"><div className="classic-community-count"><Users size={13}/> Following <strong>{followed.length}</strong> {followed.length===1?"blog":"blogs"}</div><button onClick={()=>{setToolTab("import");setDrawer(true)}}><Plus size={14}/> Find blogs <ChevronRight size={13}/></button></div>
           <nav>
           <button onClick={()=>view("dashboard")}><Home size={15}/> Dashboard <ChevronRight size={12}/></button>
-          <button onClick={()=>view("likes")}><Heart size={15}/> Likes <ChevronRight size={12}/></button>
+          <button onClick={()=>view("likes")}><Heart size={15}/> Liked {Object.keys(likes).length.toLocaleString()} {Object.keys(likes).length===1?"post":"posts"} <ChevronRight size={12}/></button>
           <button onClick={()=>view("saved")}><Bookmark size={15}/> Saved posts <ChevronRight size={12}/></button>
           <button onClick={()=>view("notes")}><Type size={15}/> Posts <ChevronRight size={12}/></button>
         </nav></div>
-        <section className="classic-sidebox classic-tag-section"><h2><Compass size={14}/> TAGS</h2><div className="classic-tags">{candidateTags.slice(0,8).map(t=><button key={t} onClick={()=>browseTag(t)}># {t}</button>)}</div></section>
+        <section className="classic-sidebox classic-tag-section"><h2><Compass size={14}/> TAGS</h2><div className="classic-tags">{candidateTags.slice(0,8).map(t=><button key={t} onClick={()=>browseTag(t)}><Tag size={13}/>{t}</button>)}</div></section>
         <section className="classic-sidebox classic-blog-section"><h2><Bookmark size={14}/> BLOGS</h2>{followed.slice(0,7).map(name=><div className="classic-blogrow" key={name}><button onClick={()=>browseBlog(name)}><span className="classic-mini-avatar">{name[0].toUpperCase()}</span>{name}</button><button onClick={()=>toggleFollow(name)} title={"Remove "+name}><X size={12}/></button></div>)}<div className="classic-addblog"><input aria-label="Add Tumblr username" id="newblog" placeholder="Follow a blog" maxLength={64} onKeyDown={e=>{if(e.key==="Enter"){const val=validBlog(e.currentTarget.value);if(val){if(!followed.includes(val))toggleFollow(val);e.currentTarget.value=""}}}}/><small>Type a username and press Enter</small></div></section>
       </aside>
     </div>
     </>}
     {drawer&&<div className="tm-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setDrawer(false)}}>
-      <aside className="tm-drawer" role="dialog" aria-modal="true" aria-label="Time Machine controls">
-        <div className="tm-drawer-top"><div><div className="tm-drawer-eyebrow">BEHIND THE CURTAIN</div><h2><Clock3 size={24}/> Time Machine</h2><p>Control the era without changing the Tumblr experience.</p></div><button className="tm-close" onClick={()=>setDrawer(false)} ref={drawerCloseRef} aria-label="Close Time Machine"><X size={22}/></button></div>
-        <div className="tm-tool-tabs" role="tablist" aria-label="Time Machine tools">{[["time","Time",CalendarDays],["culture","Culture Clock",Compass],["import","Find posts",Search],["settings","Settings",SlidersHorizontal]].map(([id,label,Icon])=><button role="tab" aria-selected={toolTab===id} key={id} className={toolTab===id?"active":""} onClick={()=>setToolTab(id)}><Icon size={15}/>{label}</button>)}</div>
+      <aside className={"tm-drawer"+(toolTab==="time"?" era-clock":"")} role="dialog" aria-modal="true" aria-label="Time Machine controls">
+        <div className="tm-drawer-top"><h2>{toolTab==="time"?"Time Machine":toolTab==="import"?"Find blogs":"Preferences"}</h2>
+        <button className="tm-close" onClick={()=>setDrawer(false)} ref={drawerCloseRef} aria-label="Close Time Machine"><X size={20}/></button></div>
         <div className="tm-tool-content">
-          {toolTab==="time"&&<><div className="tm-tool-intro"><h3>Choose your moment</h3><p>The dashboard, its posts, and anything you explore will stay within your selected date.</p></div>
-            <div className="tm-date-display"><small>YOU ARE IN</small><strong>{new Date(date+"T12:00:00Z").toLocaleDateString("en-US",{year:"numeric",month:"long",day:"numeric",timeZone:"UTC"})}</strong></div>
-            <label className="tm-field-label" htmlFor="tm-selected-date">Go to a particular day</label><input id="tm-selected-date" className="tm-date-input" type="date" min="2009-01-01" max="2015-12-31" value={date} onChange={e=>e.target.value&&setDate(e.target.value)}/>
-            <label className="tm-field-label" htmlFor="tm-year-slider">Browse by year</label><input id="tm-year-slider" className="tm-year-slider" aria-label="Choose year" type="range" min="2009" max="2015" value={+date.slice(0,4)} onChange={e=>setDate(e.target.value+"-12-31")}/>
-            <div className="tm-quick-years">{["2009","2010","2011","2012","2013","2014","2015"].map(y=><button key={y} className={date.startsWith(y)?"chosen":""} onClick={()=>setDate(y+"-12-31")}>{y}</button>)}</div>
-            <button className="tm-open-culture" onClick={()=>setToolTab("culture")}><Compass size={18}/> Explore events and internet culture <ChevronRight size={16}/></button>
-          </>}
-          {toolTab==="culture"&&<><div className="tm-tool-intro"><h3>Culture Clock</h3><p>Explore cultural milestones and jump into their eras.</p></div><CultureTimeline date={date} onDateChange={setDate} onExplore={navigateEvent}/></>}
+          {toolTab==="time"&&<DateSlider date={date} draft={draftDate}/>}
           {toolTab==="import"&&<><div className="tm-tool-intro"><h3>Find something</h3><p>Browse posts from a particular Tumblr blog or tag, within your chosen date.</p></div>
             <div className="tm-search-types"><button className={importMode==="blog"?"active":""} onClick={()=>{setImportMode("blog");setImportError("")}}>Blog</button><button className={importMode==="tag"?"active":""} onClick={()=>{setImportMode("tag");setImportError("")}}>Tag</button></div>
             <form className="tm-import-form" onSubmit={submitImport}><label htmlFor="tm-import-input">{importMode==="blog"?"Tumblr username or URL":"Tag"}</label><div className="tm-import-input"><span>{importMode==="blog"?"tumblr.com/":"#"}</span><input id="tm-import-input" autoComplete="off" value={importValue} onChange={e=>setImportValue(e.target.value)} placeholder={importMode==="blog"?"staff":"creepypasta"}/></div>{importError&&<p className="tm-import-error">{importError}</p>}<button type="submit"><Search size={15}/> Browse posts</button></form>
@@ -148,7 +159,7 @@ function App(){
           </>}
           {toolTab==="settings"&&<><div className="tm-tool-intro"><h3>Preferences</h3><p>Options for your personal time machine.</p></div><button className="tm-setting-row" onClick={()=>setNight(!night)}><span>{night?<Moon size={19}/>:<Sun size={19}/>} Dashboard appearance<small>{night?"Nighttime navy":"Classic navy"}</small></span><strong>{night?"Night":"Classic"}</strong></button><div className="tm-disclaimer"><Info size={16}/><p>This is an independent website, not official Tumblr. Posts come from the public Tumblr API. The cutoff hides later posts but does not reconstruct old note counts, edited posts, or deleted media. When signed in, follows, likes, bookmarks, and drafts are saved in your private website account. Guest activity remains on this device.</p></div><a className="tm-repo-link" href="https://github.com/AlexSmith1447/TMBLRTM" target="_blank" rel="noopener noreferrer">Project source <ExternalLink size={14}/></a></>}
         </div>
-        <div className="tm-drawer-footer"><button onClick={()=>setDrawer(false)}><Check size={16}/> Return to Tumblr</button></div>
+        <div className="tm-drawer-footer"><button onClick={()=>setDrawer(false)}><Check size={16}/> Done</button></div>
       </aside>
     </div>}
     {accountOpen&&<div className="tm-account-modal-wrap" role="dialog" aria-modal="true" aria-label="Account" onMouseDown={e=>e.target===e.currentTarget&&setAccountOpen(false)}><div className="tm-account-modal"><button className="tm-account-modal-close" aria-label="Close Account" onClick={()=>setAccountOpen(false)}><X size={16}/></button><AccountPanel account={account}/></div></div>}

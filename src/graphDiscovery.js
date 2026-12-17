@@ -81,16 +81,35 @@ export function relatedBlogs(graph,followed=[],rotation=0,limit=8){
   .sort((a,b)=>(b[1]+(entropyHash(b[0]+rotation)%100)*.001)-(a[1]+(entropyHash(a[0]+rotation)%100)*.001))
   .slice(0,limit).map(([name,score])=>({name,score}));
 }
-export function buildDiscoveryJobs({posts=[],liked={},saved={},followed=[],rotation=0,page=0,date,anchors}){
+export function buildDiscoveryJobs({posts=[],liked={},saved={},followed=[],rotation=0,page=0,date,anchors,opens=[]}){
  const graph=buildPostGraph(posts,{liked,saved,followed});
- const topics=chooseGraphTopics(graph,rotation+page,4);
+ // Use distinct posts as interest anchors. Two tags that co-occur on one
+ // favorite should not automatically take both personal retrieval slots.
+ const turn=rotation+page;
+ const favorites=[...Object.values(saved),...Object.values(liked)].filter(p=>p&&(!p.date||p.date<=date));
+ const groups=favorites.map(p=>(p.tags||[]).map(cleanTag).filter(validTag)).filter(g=>g.length);
+ const seeds=[];
+ for(const group of rotate(groups,turn)){
+  if(group.some(t=>seeds.includes(t)))continue;
+  const ranked=group.slice().sort((a,b)=>graph.weights.get(b)-graph.weights.get(a));
+  seeds.push(ranked[Math.floor(turn/Math.max(1,groups.length))%ranked.length]);
+  if(seeds.length===2)break;
+ }
+ const neighbors=chooseGraphTopics(graph,turn,5);
+ const open=opens.filter(([t,time])=>validTag(t)&&Date.now()-time<14*86400000).map(x=>x[0]);
+ const topics=[...new Set([...seeds,...rotate(open,turn).slice(0,1),...neighbors])].slice(0,3);
+ const broad=rotate(DEFAULT_TOPICS,entropyHash("new:"+turn)%DEFAULT_TOPICS.length);
+ topics.push(broad.find(t=>!topics.includes(t)));
  const personal=[...new Set([...followed,...Object.values(liked||{}).map(p=>p.blog),...Object.values(saved||{}).map(p=>p.blog)])]
    .filter(validBlog).filter(b=>b!=="staff");
  const connected=relatedBlogs(graph,personal,rotation+page,7).map(x=>x.name);
  const jobs=[];
  // Two timestamp anchors per tag: broaden date coverage without 12+ serial queries.
  const a=anchors(date,page===0?[0,5]:[2+page%4,8+page%4]);
- for(const t of topics.slice(0,3))for(const before of a)jobs.push({tag:t,before});
+ for(const t of topics.slice(0,2))for(const before of a)jobs.push({tag:t,before});
+ if(a.length){
+  jobs.push({tag:topics[2],before:a[0]},{tag:topics[3],before:a.at(-1)});
+ }
  const discoveredBlogs=rotate([...new Set([...personal,...connected])],rotation+page);
  for(const name of discoveredBlogs.slice(0,3))jobs.push({blog:name,before:a[0]});
  return {jobs:jobs.slice(0,9),topics,related:relatedBlogs(graph,followed,rotation,8),graph};

@@ -1,0 +1,180 @@
+/* February dashboard proportions and November iPhone search reference.
+   The wordmark comes from the later archived global sheet (see README). */
+.app.classic:not(.night){background:#395673}
+.classic:not(.night) .classic-topbar{background:#395673;border:0;box-shadow:none}
+.classic-top-inner,.classic-shell{max-width:880px}
+.classic-topbar{height:58px}
+.classic-logo{width:166px;flex:none;height:43px;overflow:hidden;color:transparent;text-shadow:none;background:url(/wordmark.png) left center / contain no-repeat}
+.classic-logo span{display:none}
+.classic .classic-topnav button{font-size:13px;border:0;font-weight:bold;padding:0 10px;color:#a6b8ca;background:none}
+.classic-topnav button svg,.classic-bar.era-home{display:none}
+.classic .classic-topnav button.active{background:none;color:white}
+.classic-topnav button.active:after{background:#2c4762;bottom:-7px;width:14px;height:14px}
+.classic-shell{padding:18px;grid-template-columns:minmax(0,1fr) 205px;gap:20px;border-radius:18px 18px 0 0;min-height:calc(100vh - 58px)}
+.classic:not(.night) .classic-shell{background:#2c4762}
+.classic-main-col{min-width:0}
+@media(min-width:701px){
+ .classic-composer,.tt-post{gap:17px}
+ .classic-avatar,.tm-avatar-button,.tm-avatar-button .tm-blog-avatar{width:56px;height:56px;flex:0 0 56px;border-radius:5px}
+ .classic-composer{margin:0 0 17px}
+ .classic-composer-card,.tt-post-paper{border-radius:8px;box-shadow:0 2px 3px #10223480}
+ .classic-composer-card{min-height:86px;background:#fff;align-items:center}
+ .classic-composer-card small{font:13px Arial;color:#575b60}
+ .classic-composer-card button{gap:7px}
+ .classic-composer-icon,.classic-composer-icon svg{height:32px;width:32px}
+ .classic-composer-icon.text span{font-size:31px;color:#404040}
+ .classic-composer-icon.photo svg,.classic-composer-icon.video svg,.classic-composer-icon.quote svg{fill:currentColor;stroke-width:1.4}
+ .classic-composer-icon.photo svg circle{stroke:white}
+ .classic-composer-icon.link,.classic-composer-icon.chat{background:#4cb98e;color:#fff;border-radius:50%}
+ .classic-composer-icon.link svg{width:22px;height:22px;transform:rotate(-14deg)}
+ .classic-composer-icon.chat{border-radius:9px;background:#48aada;font:bold 15px Arial}
+ .classic-composer-icon.chat svg{display:none}
+ .classic-composer-icon.chat:after{content:'hi!'}
+ .tt-post-list{gap:18px}
+ .classic-main-col .tm-feed-source{display:none}
+ .classic-tags button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #233d55;border-radius:0;padding:9px;background:#39556f}
+ .classic-tags{display:block}
+ .classic .classic-bar{margin-left:73px}
+ .classic-top-utils{display:flex}
+}
+@media(min-width:701px) and (max-width:850px){
+ .classic-logo{width:128px}.classic .classic-topnav button{font-size:11px;padding:0 6px}
+ .classic-shell{grid-template-columns:minmax(0,1fr) 172px;gap:13px;padding:12px}
+ .classic-composer-card button small{font-size:11px}
+}
+.era-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-bottom:14px}
+.era-tile{position:relative;min-width:0;aspect-ratio:1.42;border:1px solid #131925;border-radius:7px;background:#273446;box-shadow:0 1px 2px #0007,0 -1px #ffffff30}
+.era-image,.era-image img,.era-image:after{position:absolute;inset:0;width:100%;height:100%;border-radius:6px}
+.era-image{padding:0;border:none;background:none}
+.era-image img{object-fit:cover}
+.era-image:after{content:"";pointer-events:none;box-shadow:inset 0 1px #ffffff52,inset 0 2px #ffffff0e,inset 0 -1px #0002}
+.era-image:active{filter:brightness(.73)}
+.era-like{position:absolute;bottom:0;right:0;padding:11px 9px 6px 14px;color:#ffffffb0;background:none;filter:drop-shadow(0 1px 1px #111b);border:0}
+.era-like.on{color:#e64950}
+.era-like:hover{color:white}
+.era-like.on:hover{color:#ff7474}
+.era-options,.tm-options{display:flex;gap:5px;margin:8px 0 12px;justify-content:flex-end}
+.tm-options button{color:white;border:1px solid #182d43;background:linear-gradient(#577590,#385673);box-shadow:inset 0 1px #fff3;border-radius:4px;font-weight:bold;padding:6px 10px;display:flex;gap:5px;align-items:center}
+.app .tm-overlay .tm-drawer.era-clock{width:min(365px,94vw);height:auto;align-self:flex-start;margin:calc(env(safe-area-inset-top,0px) + 53px) 3vw 0 0;border-radius:9px;box-shadow:0 6px 30px #101b28aa;overflow:hidden}
+.era-clock .tm-drawer-top,.era-clock .tm-drawer-footer{padding:10px 15px}
+.era-clock .tm-drawer-top h2{margin:0;font-size:16px}
+.era-clock .tm-tool-content{padding:18px}
+.era-date{display:grid;gap:8px;font-weight:bold;font-size:13px}
+.era-date input{width:100%;margin:0;accent-color:#4386ba;height:32px}
+.era-date b{float:right}
+.era-date output{font:22px Georgia;text-align:center}
+.tm-iphone,.tm-iphone-scroll{background:#35415a;font-family:"Helvetica Neue",Arial,sans-serif}
+.tm-iphone-scroll{padding-bottom:10px}
+.tm-iphone .tm-ios-tabbar{background:linear-gradient(#515155,#343437 48%,#252528 52%,#303032);box-shadow:inset 0 1px #fff4,0 -1px 2px #0005}
+.tm-ios-tabbar>button{box-shadow:inset 1px 0 #fff1;border-right:1px solid #151518;color:#a4a4a6}
+.tm-ios-tabbar button.selected{background:linear-gradient(#67676a,#444449 50%,#363639 51%,#464649);box-shadow:inset 0 1px #fff3}
+.tm-ios-tabbar button:not(:last-child) svg{fill:currentColor;filter:drop-shadow(0 -1px 0 #111)}
+.tm-ios-tabbar button small{display:none}
+.tm-ios-tabbar button.compose-button svg,.tm-ios-tabbar button.compose-active svg{width:62px;height:33px;padding:5px 8px 5px 25px;background:radial-gradient(circle at 9px 10px,#1c5679 2px,transparent 3px),radial-gradient(circle at 9px 20px,#1c5679 2px,transparent 3px),linear-gradient(90deg,#0002 28%,#fff4 29%,transparent 31%),linear-gradient(#8cc2e8,#4489bd 50%,#2875a8 51%,#3e96d2);border-color:#102133}
+.tm-iphone:has(.tm-ios-explore-page:not([hidden])) .tm-ios-nav{display:none}
+.tm-iphone .tm-ios-explore-page>form{padding:6px;background:linear-gradient(#485970,#34465c);box-shadow:inset 0 1px #ffffff38}
+.tm-ios-explore-page .tm-ios-search-input{height:32px;border-radius:4px;border:1px solid #152333;background:#fff;box-shadow:inset 0 1px 2px #0004,0 1px #fff2}
+.tm-ios-explore-page .tm-ios-search-input input{font-size:16px}
+.tm-iphone .tm-ios-explore-page .tm-discover{display:flex;flex-direction:column;padding:9px 10px;margin:0}
+.tm-iphone .era-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 8px}
+.tm-iphone .tm-options{order:2;justify-content:center}
+.tm-iphone .tm-discover-topics{order:3}
+.tm-iphone .tt-post-list{gap:19px}
+.tm-iphone .tt-post-paper{overflow:visible;border-radius:6px;box-shadow:0 2px 3px #1118}
+.tm-iphone .tt-post-head{border-radius:5px 5px 0 0;background:#fff}
+.tm-iphone .tt-post-blog{font-size:14px;color:#302f33}
+.tm-iphone .tt-post-text{font:15px/1.3 "Helvetica Neue",Arial,sans-serif;color:#34343a}
+.tm-iphone .tt-post-footer{border-radius:0 0 5px 5px;background:linear-gradient(#fafafa,#dfdfe5);font-size:12px}
+.tm-iphone .tt-post-footer>div{gap:0}
+.tm-iphone .tt-post-footer button,.tm-iphone .tt-post-footer a{border-left:1px solid #0001;box-shadow:inset 1px 0 white;width:clamp(32px,12vw,66px)}
+.tm-iphone .tt-post-paper .tm-photoset{margin:0 -4px;width:calc(100% + 8px);box-shadow:0 1px 3px #0005;border-radius:2px}
+.tm-iphone .tm-photo-cell{border-radius:2px}
+.tm-theme-selection{flex-wrap:wrap}
+.theme-win98 .tm-blog-cover,.theme-win98 .tt-post-paper{border-radius:0;border:2px outset #eee;background:#ccc}
+.theme-win98 .tm-blog-cover-inner,.theme-win98 .tt-post-head{background:linear-gradient(90deg,#000080,#1084d0);border-radius:0;color:white}
+.theme-win98 .tt-post-head button,.theme-win98 .tt-post-head small,.theme-win98 .tm-blog-cover-inner h2{color:#fff}
+.theme-win98 .tt-post-footer{border-radius:0;background:silver}
+@media(min-width:851px){
+ .theme-column .tt-post-list{display:block;columns:2;column-gap:13px}
+ .theme-column .tt-post{display:block;break-inside:avoid;margin-bottom:13px}
+ .theme-column .tm-avatar-button,.theme-column .tt-post-paper:before{display:none}
+ .theme-column .tt-post-paper{border-radius:1px}
+}
+
+.era-visit{display:none}
+.era-account-error{position:fixed;z-index:1150;bottom:calc(58px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);border-radius:4px;box-shadow:0 1px 4px #0005;background:#fff5dd;color:#68220e;padding:8px 12px;width:max-content;max-width:90vw;pointer-events:none}
+@media(min-width:701px){
+ .classic-top-inner,.classic-shell{max-width:800px}
+ .classic-shell{grid-template-columns:minmax(0,1fr) 190px;gap:18px}
+ .classic .classic-top-inner{gap:12px}
+ .classic-top-inner .classic-topnav button{padding:0 8px}
+ .classic .tm-search-wrap{max-width:162px}
+ .classic-top-inner .classic-logo{width:164px}
+ .classic .classic-tags{display:block;border-radius:5px;border:1px solid #233a51;overflow:hidden}
+ .classic .classic-tags button{display:flex;align-items:center;gap:9px;color:#cad4de;font:bold 12px Arial;background:#3b556d;box-shadow:inset 0 1px #ffffff0d}
+ .classic .classic-tags button svg{fill:#b0c1d2;color:#b0c1d2;flex:none}
+ .classic .classic-tags button:hover{background:#466482;color:white}
+ .classic .classic-tag-section h2{display:none}
+ .classic .classic-composer-icon.quote svg{transform:rotate(180deg)}
+ .classic .classic-composer-icon.link{border-radius:55% 45% 58% 42%}
+ .classic .classic-composer-icon.chat{position:relative}
+ .classic .classic-composer-icon.chat:before{content:"";position:absolute;right:1px;bottom:-4px;border:5px solid transparent;border-right:8px solid #48aada}
+ .classic:not(.has-iphone-ui) .tt-immersive:not(.tm-blog-feed) .tt-post-paper{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+ .tt-immersive:not(.tm-blog-feed) .tt-post-paper>*{grid-column:1/-1;min-width:0}
+ .classic .tt-immersive:not(.tm-blog-feed) .tt-post-head{grid-area:1/1;padding:11px 0 10px 16px;border:0;background:none}
+ .classic .tt-immersive:not(.tm-blog-feed) .tt-post-head .tt-post-open{display:none}
+ .classic .tt-immersive:not(.tm-blog-feed) .tt-post-blog{font:bold 12px Arial;color:#989fa6;text-decoration:underline}
+ .classic .tt-immersive:not(.tm-blog-feed) .tt-post-footer{grid-area:1/2;align-self:center;padding:4px 10px 4px 0;min-height:0;margin:0;gap:7px;border:0;box-shadow:none;background:none;font:bold 11px Arial;color:#a0a6ab}
+ .classic .tt-immersive:not(.tm-blog-feed) .tt-post-footer>div{gap:5px}
+ .classic .tt-immersive:not(.tm-blog-feed) .tt-post-footer svg{width:15px;height:15px}
+ .classic .tt-immersive:not(.tm-blog-feed) .tt-post-footer button:not(.hearted) .lucide-heart{fill:#b1b7bc;color:#b1b7bc}
+ .classic .tt-immersive:not(.tm-blog-feed) .tt-post-text{font:14px/1.45 Arial;color:#2e2e2e;margin:8px 16px 12px}
+}
+@media(min-width:701px) and (max-width:770px){
+ .classic-top-inner .classic-logo{width:122px}
+ .classic .classic-shell{grid-template-columns:minmax(0,1fr) 160px}
+ .classic .classic-top-inner{gap:6px}
+ .classic .classic-topnav button{padding:0 4px}
+ .classic .tm-search-wrap{max-width:138px}
+}
+.tm-iphone .tt-post-head .tt-post-open{display:none}
+.tm-iphone .era-visit{display:flex;padding:7px 0 7px 9px;border:0;background:none;color:#c8c9cd}
+.tm-iphone .tt-post-head{border-bottom:none;min-height:56px}
+.tm-iphone .tt-post-head small{position:absolute;right:38px;top:19px;font-size:10px;opacity:.72}
+.tm-iphone .tt-post-head .tm-author{max-width:calc(100% - 100px)}
+.tm-iphone .tt-post-head .tt-post-blog{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.tm-iphone .tt-immersive{padding:7px 11px}
+.tm-iphone .tt-post-paper .tm-photoset{margin:0 -5px;width:calc(100% + 10px)}
+.tm-iphone .tm-ios-explore-page .tt-immersive{padding:0}
+.tm-iphone .tm-ios-explore-page .tm-discover{padding:10px 9px}
+.tm-iphone .tm-ios-explore-page .era-grid{gap:9px 7px}
+.tm-iphone .tm-ios-explore-page .era-tile{aspect-ratio:1.435}
+.tm-iphone .era-layout{display:grid;place-items:center;height:30px;width:36px;color:#8294a4;border:none;border-left:1px solid #d3dce2;background:transparent;margin-right:-8px}
+.tm-iphone .tm-blog-feed .tm-blog-layout .tm-theme-selection{display:flex;gap:6px;padding:8px}
+.tm-iphone .tm-blog-layout .tm-theme-selection button{padding:7px;font-size:11px}
+.theme-win98 .tm-blog-cover-inner{width:100%}
+.theme-win98 .tm-blog-cover:before{display:none}
+.theme-column .tm-blog-cover{background:#222}
+.theme-column .tm-blog-cover-inner{margin:auto;flex-direction:column;text-align:center}
+.theme-column .tm-blog-cover-inner h2{font:italic 28px Georgia}
+.theme-column .tm-blog-layout{border-radius:0}
+.tm-iphone .tm-ios-explore-page>form{position:sticky;top:0;z-index:5}
+.tm-iphone .tm-ios-explore-page .tm-photoset{margin-inline:-4px;width:calc(100% + 8px)}
+.tm-discover{scroll-margin-top:64px}
+.tm-iphone .tm-discover{scroll-margin-top:45px}
+.classic .classic-tags button{padding:8px 11px;min-height:32px}
+.tm-iphone .tm-ios-account{padding:0 10px 20px}
+.era-profile summary{display:flex;gap:12px;align-items:center;color:white;text-shadow:0 -1px #0005;cursor:pointer;padding:13px 0 17px;font:bold 17px Arial}
+.era-profile summary::-webkit-details-marker{display:none}
+.era-profile summary:after{content:'›';color:#92a2b9;margin-left:auto;font:24px Arial}
+.era-profile[open] summary:after{transform:rotate(90deg)}
+.era-profile summary small{display:block;margin-top:4px;font:13px Arial;color:#a4b3c8}
+.era-profile summary>span{display:grid;place-items:center;color:white;width:62px;height:62px;background:linear-gradient(#617d9b,#263c58);font:bold 53px Georgia;border:1px solid #162336;box-shadow:0 1px #fff2;border-radius:5px;overflow:hidden}
+.era-profile img{width:100%;height:100%;object-fit:cover}
+.era-profile .tm-account-panel.compact{background:white;border-radius:6px;margin-bottom:12px}
+.era-profile .tm-account-heading{display:none}
+.tm-iphone .tm-ios-account-list{background:#3f4f68;border-radius:6px;overflow:hidden;border:1px solid #252f42;box-shadow:0 1px #fff2}
+.tm-iphone .tm-ios-account-list button{color:#d1def2;background:#3e4e66;text-shadow:0 -1px 1px #0007;box-shadow:inset 0 1px #ffffff16;border-bottom:1px solid #28364d;font-size:16px}
+.tm-iphone .tm-ios-account-list button:last-child{border-bottom:0}
+.tm-iphone .tm-ios-account-list button:active{background:#283c54}
+.tm-iphone .tm-ios-account .tm-ios-section-header{background:none;border:0;color:#a6b3c6;box-shadow:none;text-shadow:none;padding-left:0}

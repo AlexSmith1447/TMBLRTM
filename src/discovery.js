@@ -58,6 +58,7 @@ export function scorePost(post,profile,{sort="top",tag="",rotation=0}={}){
  const target=normalize(tag);
  let affinity=0;
  for(const t of tags){const weight=profile.weights.get(t)||0;if(weight)affinity+=Math.min(14,weight)*.58}
+ affinity=Math.min(12,affinity);
  const blogMatch=profile.blogWeights.get(normalize(post.blog))||0;
  affinity+=Math.min(14,blogMatch)*.75;
  if(target&&tags.includes(target))affinity+=4;

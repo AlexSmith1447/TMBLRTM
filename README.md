@@ -1,3 +1,13 @@
+## December 2026 • Browsing the 2012 archive
+
+The clock opens a single date slider spanning 2009–2015. Closing it applies the date. Preferences and blog lookup have separate controls. The old culture data remains in the repository.
+
+Explore starts with photos on phones. Use the list icon in the search field to read full posts or open a blog. Tap a photo for the existing full-resolution viewer. A tag search remembers the underlying grid and its scroll position. Desktop Explore can switch between posts and photos. Blog theme choices are stored per browser. Column and Win98 are new interpretations of period blog styles. The desktop [wordmark](https://www.ps-service.cz/archiv/Starestroje/assets.tumblr.com/images/logo_2x24c0.png?58aa3aa2a34b119211793f1604a71356) comes from an archived Tumblr asset. This is an independent reconstruction.
+
+Likes and bookmarks update in place. More appends a separately ranked batch. Reopening a tag or requesting a fresh sample shifts the timestamps within the historical window. A small in-memory pool keeps earlier candidates eligible. Reblogs with equivalent Tumblr image URLs are consolidated in discovery. This cannot detect every crop or separately uploaded copy.
+
+The browser stores recent search terms, tag suggestions, sampling positions, opened topics and up to 1,800 hashed media or post identifiers under `tm-browse-v1`. Recently seen items receive a temporary ranking penalty that fades over time. This history stays on the device. The synced profile and guest library remain separate. Signed-in visual matches require the AI binding and a populated index. Indexing runs in the background under the existing budget and expiration policy. The first page works with public metadata alone.
+
 ## Account and image-aware discovery (November 17, 2026)
 
 The site now has one website-only, cloud-synchronized **Wesley1337** owner profile (D1-backed follows, likes, saves, drafts and avatar). The chosen password is set via private Cloudflare secret **TM_ACCOUNT_PASSWORD** and the minimum accepted length is 8 characters. This is not Tumblr OAuth and no real Tumblr interactions are modified.
@@ -22,10 +32,10 @@ New personalized Explore uses **Cloudflare Workers AI @cf/google/embeddinggemma-
 
 The **Explore** tab on the 2012 iPhone app and the **Explore** navigation on desktop now use the same `LiveArchive` and `discovery.js` ranking logic.
 
-- **For You** generates a changing mixture of genuine historical posts based on the tags of your locally liked/saved posts, plus blogs you've followed or liked. **Mix it up** rotates the suggested topics and re-ranks the results. Without personal signals, it starts with historically relevant Tumblr topics (creepypasta, Slender Man, emo/scene, Homestuck, Invader Zim, Minecraft, etc.).
+- **Explore** draws from distinct interests, related blogs, co-occurring topics, recent photo opens and rotating unfamiliar topics. Refresh requests a new sample.
 - Opening a tag defaults to **Top of this era**: posts are sampled from multiple points over approximately the 12 months preceding the selected Time Machine date, deduplicated, then ranked by their **current** Tumblr note count plus topic relevance, existing likes/saves and diversity across blogs.
 - **Most recent** switches to a genuinely chronological tag feed. Tumblr's `/tagged` API does not support offset pagination or an official Top sort; the importer uses `before` timestamps and `featured_timestamp` where provided. Short result batches do not automatically mean the archive has ended.
-- **Find more from this era** samples additional months. The selected cutoff is always respected. Some deleted, private or unindexed posts simply cannot be recovered.
+- **More** samples additional months. The selected cutoff is always respected. Some deleted, private or unindexed posts simply cannot be recovered.
 - When signed into **Wesley1337**, likes, saved posts, followed blogs, drafts and avatar are synchronized through Cloudflare D1. **Guest mode** remains local, and old device data can be imported explicitly via the Account screen.
 - **Top is not a literal replay of Tumblr's historical trending chart.** Current note counts don't reconstruct the note totals as they existed in 2012; the site ranks the posts that its historical API sampling can actually retrieve. No random posts, fake notes or fabricated historical interactions are introduced.
 
@@ -44,7 +54,7 @@ SceneIndex is a separate project. This website has an **iPhone-specific Tumblr 3
 - The site automatically uses its period-style mobile UI for iPhones and other phone-sized screens, while wide desktop browsers keep the classic 2012 website.
 - The iPhone interface has Dashboard, tag search, Account and the black, colorful post-type chooser; it shares the **same real Tumblr archive data**, historical date cutoff, followed blogs, locally liked posts and bookmarks.
 - Photos open the existing full-resolution lightbox. Text in the Post chooser saves a **private local draft**; other types browse that type of archived post. There is **no Tumblr login or publication**.
-- Tap the small clock in the upper-right corner for the Time Machine and Culture Clock.
+- Tap the small clock in the upper-right corner to choose the historical cutoff.
 - The iPhone has a custom `tumblr.` 180px Home Screen icon and `/manifest.webmanifest` with standalone launch settings.
 - Supported iPhone and iPad Safari versions let you launch the site from the Home Screen **without a browser address bar**. Browser-based PWAs cannot replace the operating system's real status indicators or install Apple's original discontinued app.
 
@@ -68,7 +78,7 @@ A nostalgic, independent historical Tumblr browser, styled after the 2011–2013
 ## Features
 
 - Classic navy dashboard, period-style seven post-type toolbar, compact white feed, offset avatars and sidebar.
-- Dedicated Culture Clock with historical milestones, filters, year/month zoom and connected culture.
+- Compact date slider in the clock menu.
 - Real, public Tumblr posts from a selected historical cutoff using a server-side Pages Function.
 - Tumblr blog importer, global tag search, post-type filters, text filtering of loaded results and paginated results.
 - Links to original posts, locally saved/liked posts and local personal time-capsule notes.

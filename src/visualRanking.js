@@ -59,7 +59,7 @@ export function scoreCandidates(rows,{anchorVectors=[],seedVector=null,excludeId
   const focal=seedVector?similarity(seedVector,vec):0;
   // Preferences dominate. Popularity is only a gentle tie-breaker.
   const popularity=Math.log1p(Math.max(0,Number(post.notes)||0))/15;
-  const variance=(hash(String(post.id)+":"+rotation)%1000)/1000;
+  const variance=(hash((post.images?.[0]||String(post.id))+":"+rotation)%1000)/1000;
   const relevance=anchors.length||seedVector?
     clamp((seedVector?.75*focal:0)+(anchors.length?.88*affinity:0),-1,1.6):
     .15+popularity*.15;
