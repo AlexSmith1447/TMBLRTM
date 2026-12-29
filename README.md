@@ -1,3 +1,13 @@
+## December 29 • Browsing update
+
+- Explore ranks a separate photo stream. Near the end of the page, new results append automatically. After two unproductive samples the feed offers a manual retry. Refresh by pulling down on the phone. Sliding from the left edge returns to the previous screen. Mobile keeps up to six nested views per tab. Desktop Back and Forward restore recent feeds.
+- Tap a tile, then Post. The post view supports internal links, date-limited source lookup, reblog trails and copying links for numeric Tumblr IDs. Sources require surviving public posts and IDs. Links to the current Tumblr site are optional exits. Displayed note totals and avatars may reflect present-day data.
+- Appearance under a blog header contains two new layouts. Reblographix and Zen use adapted photo blocks and reconstructed styling. The restricted renderer in src/PeriodThemes.jsx accepts only embedded templates. It does not run archived JavaScript or load external theme styles. Early, classic and later dates apply different styling to the shared interface.
+- Explore treats overlapping tag groups and distinct visual vectors separately. Device-local attention data records bounded per-tag scores for sustained views and repeated quick passes. Likes and bookmarks remain explicit signals. Authenticated background indexing prioritizes favorites. Temporary Tumblr metadata and vectors keep the existing 60-hour expiry and daily budget. No media files are stored in D1. Inspect indexing under Account → Advanced settings.
+- The previous release is preserved on the [backup branch](https://github.com/AlexSmith1447/TMBLRTM/tree/backup-2026-12-29-b31eea4). It contains the application source and tracked assets only.
+
+Photo templates adapted from [Reblographix](https://github.com/sanographix/tumblr/blob/a35ffd77bdcfc5346806c6585a1d489488d47936/reblographix/reblographix.html) and [Zen](https://github.com/sanographix/tumblr/tree/master/zen) by Showkaku Sano. See [license notice](THEME-LICENSE.md).
+
 ## December 2026 • Browsing the 2012 archive
 
 The clock opens a single date slider spanning 2009–2015. Closing it applies the date. Preferences and blog lookup have separate controls. The old culture data remains in the repository.

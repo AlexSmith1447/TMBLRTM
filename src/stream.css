@@ -1,0 +1,73 @@
+/* The feed owns the screen all the way down to the tab bar. */
+.tm-iphone [hidden]{display:none!important}
+.tm-iphone-scroll{overscroll-behavior:contain;overflow-anchor:none}
+.tm-iphone .tm-ios-explore-page>form{background:linear-gradient(#4a586c,#323e54);border-bottom:1px solid #1b2434;box-shadow:0 1px #ffffff24,inset 0 1px #ffffff32}
+.tm-iphone .tm-ios-search-input{background:linear-gradient(#e5e6e9,#fafafa 26%,white);box-shadow:inset 0 2px 3px #1218285c,0 1px #ffffff40}
+.tm-iphone .era-layout{border-left:0;box-shadow:none;color:#a2a7ad}
+.tm-iphone .era-grid{margin:0;gap:9px 7px}
+.tm-iphone .era-tile{background:#172234;box-shadow:0 1px 2px #0008,0 -1px #ffffff40}
+.era-grid{grid-auto-flow:row dense}
+.era-grid .era-tile:has(.portrait){grid-row:span 2;aspect-ratio:.72;align-self:stretch}
+.era-grid .era-tile .era-image.portrait img{object-fit:cover;object-position:center 38%}
+.era-image.portrait:after{background:linear-gradient(#fff1,transparent 4px)}
+.era-like:not(.on){opacity:.32}
+.era-like:is(:hover,:focus-visible,:active){opacity:1}
+.era-like.on{animation:beat .21s ease-out}
+@keyframes beat{50%{transform:scale(1.3)}}
+.tm-iphone .tm-ios-tabbar{background:linear-gradient(#505052,#303033 49%,#18181a 50%,#242427 89%,#19191b)}
+.tm-iphone .tm-ios-tabbar>button{background:transparent;box-shadow:inset 1px 0 #ffffff14,inset 0 1px #ffffff18}
+.tm-iphone .tm-ios-tabbar>button.selected{background:linear-gradient(#646468,#444449 49%,#303033 50%,#48484a);box-shadow:inset 0 1px #ffffff53,inset 1px 0 #ffffff20,0 0 2px black}
+.tm-iphone .tm-ios-tabbar>button:active{box-shadow:inset 0 3px 9px #0008}
+.tm-iphone .tm-ios-tabbar>button svg{filter:drop-shadow(0 -1px #111) drop-shadow(0 1px 0 #fff1)}
+.tm-iphone .route-pane:not([hidden]){animation:into-page .2s ease-out}
+@keyframes into-page{from{transform:translateX(16%);opacity:.75}}
+.stream-tail{display:block;margin:12px auto;padding:8px 18px;background:transparent;color:#b8cade;font:bold 13px Arial;border:0}
+.stream-tail.auto:not(:focus-visible){opacity:0;height:1px;overflow:hidden;margin:0;padding:0}
+.stream-spin,.tm-discover .tt-loading:after{display:block;content:"";height:18px;width:18px;border:3px dotted #c4cfdb;border-left-color:transparent;border-radius:50%;animation:spin-feed .85s steps(12) infinite;margin:12px auto}
+@keyframes spin-feed{to{transform:rotate(360deg)}}
+.tm-iphone .tm-discover .tt-loading{font-size:0;background:none;box-shadow:none;border:none;padding:0}
+.tm-discover .tt-loading svg{display:none}
+body:has(.post-detail[open]),.tm-iphone:has(.tm-lightbox-backdrop) .tm-iphone-scroll{overflow:hidden}
+.post-detail{padding:0;width:min(550px,96vw);max-height:88dvh;color:#33465a;background:white;border-radius:8px;border:1px solid #14223a;box-shadow:0 8px 36px #0009;overscroll-behavior:contain}
+.post-detail::backdrop{background:#0b1323b8}
+.post-detail header{display:flex;position:sticky;top:0;align-items:center;gap:6px;padding:7px;background:linear-gradient(#5a7492,#314866);color:white;z-index:5;text-shadow:0 -1px #1b2738}
+.post-detail header strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.post-detail header button{color:white;border:1px solid #1a344e;border-radius:5px;background:linear-gradient(#6784a4,#354d69);box-shadow:inset 0 1px #fff5;padding:7px;font:bold 12px Arial}
+.post-detail .tt-post{display:block;margin:0}
+.post-detail .tt-post-paper{width:100%;border:0;box-shadow:none}
+.post-detail .tm-avatar-button,.post-detail .tt-post-open{display:none}
+.post-detail p{overflow-wrap:anywhere}
+.post-detail>p{padding:8px;margin:0}
+.tm-lightbox-bar button[aria-label="View post"]{width:auto;padding:0 8px;color:white}
+.source-post,.period-tag{border:none;background:none;padding:8px 14px;color:#526f90;font-size:13px;text-decoration:underline}
+.theme-choice{background:var(--blog-paper);color:var(--blog-fg)}
+.theme-choice summary,.account-tools summary{cursor:pointer;font-size:12px;padding:9px 15px}
+.credit{display:block;float:right;color:var(--blog-fg);margin:9px;font-size:11px;text-transform:capitalize}
+.theme-reblographix .tm-blog-cover,.theme-zen .tm-blog-cover{background:#fafafa;min-height:0}
+.theme-reblographix .tm-blog-cover-inner,.theme-zen .tm-blog-cover-inner{width:100%;justify-content:center;text-align:center;flex-direction:column}
+.theme-reblographix .tm-blog-cover-inner :is(small,h2,p),.theme-zen .tm-blog-cover-inner :is(small,h2,p){text-shadow:none;color:#262626}
+.theme-reblographix .tm-blog-cover-inner h2{font:bold 24px/1 Helvetica,Arial,sans-serif;letter-spacing:-1px}
+.theme-zen .tm-blog-cover-inner h2{font:italic 32px Georgia}
+.theme-zen .tm-blog-cover-inner .tm-blog-avatar{border-radius:50%}
+.theme-zen .period-photo,.theme-zen .period-caption{margin:14px 20px;font:16px/1.55 Georgia;overflow-wrap:anywhere}
+.tm-blog-feed.theme-reblographix .tt-post-list{display:block;columns:2;column-gap:8px}
+.tm-blog-feed.theme-reblographix .tt-post{display:block;break-inside:avoid;margin:0 0 8px}
+.theme-reblographix .tt-post .tt-post-paper{border-radius:1px;overflow:hidden}
+.theme-reblographix .tt-post .tm-avatar-button,.theme-reblographix .tt-post-paper:before,.theme-reblographix .tt-post .tt-post-head,.theme-reblographix .tt-post-footer>span{display:none}
+.theme-reblographix .tt-post .tt-post-footer{justify-content:center;padding:2px;min-height:30px}
+.theme-reblographix .tt-post .tt-post-footer button{width:32px}
+.theme-reblographix .tt-post .tm-photoset{width:100%;margin:0}
+.theme-reblographix .tt-post-list{background:#eee;padding:8px}
+.app[data-period=early] .classic-shell{border-radius:8px}
+.app[data-period=early] .tt-post-paper{border-radius:4px}
+.app[data-period=early] .classic-topbar,.app[data-period=early] .tm-ios-toolbar{background:linear-gradient(#42698d,#264663)}
+.app[data-period=late] .classic-topbar,.app[data-period=late] .tm-ios-toolbar{background:#35465c}
+.app[data-period=late] .classic-shell{background:none;border-radius:0}
+.app[data-period=late] .classic-topnav button svg{display:inline-block}
+.app[data-period=late] .classic-topnav button{display:inline-flex;align-items:center;gap:3px}
+.app[data-period=late] .tt-post-paper{box-shadow:0 1px #1c334c;border-radius:4px}
+@media(prefers-reduced-motion:reduce){.tm-iphone .route-pane:not([hidden]),.era-like.on{animation:none}}
+.tm-iphone .tm-ios-explore-page .era-grid .era-tile:has(.portrait){aspect-ratio:.71}
+.era-grid .era-tile{min-height:0;min-width:0;width:100%}
+.tm-iphone .tm-ios-explore-page .era-grid .era-tile:has(.portrait) img{object-position:center}
+.classic-main-col>[hidden]{display:none!important}

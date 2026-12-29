@@ -39,3 +39,14 @@ assert.ok(plan.topics.some(t=>![...first.tags,...second.tags].includes(t)));
 assert.equal(new Set(plan.topics).size,4);
 assert.ok(plan.jobs.length<=9);
 console.log("Browsing checks passed for reblogs, repeat decay, search rotation, saved interests and discovery");
+
+const {photoBatch}=await import("../src/browsing.js");
+const textOnly=Array.from({length:80},(_,n)=>({id:"text-"+n,images:[]}));
+assert.deepEqual(photoBatch([],textOnly.concat(first,copy,second)),[first,second]);
+assert.deepEqual(photoBatch([first],textOnly.concat(copy,second)),[first,second]);
+const {interestGroups}=await import("../src/graphDiscovery.js");
+assert.equal(interestGroups([first,copy,second]).length,2);
+const {visualInterests}=await import("../src/visualRanking.js");
+const basis=i=>Array.from({length:256},(_,k)=>Number(k===i));
+assert.equal(visualInterests([basis(1),basis(1),basis(2)]).length,2);
+console.log("Independent photo pool and interest groups passed");

@@ -12,7 +12,7 @@ const fixturePosts=[
  {id:"iphone-test-2",blog:"staff",date:"2012-06-20",timestamp:1340150400,type:"text",text:"A note from an old Tumblr dashboard.",images:[],notes:12,tags:["emo","2012"],url:"https://www.tumblr.com/"},
  {id:"iphone-test-3",blog:"oldarchive",date:"2012-01-09",timestamp:1326067200,type:"photo",title:"Viral January 2012 image",text:"A popular older image.",images:[photoSvg],notes:12345,tags:["creepypasta","horror"],url:"https://www.tumblr.com/"}
 ];
-const longGrid=fixturePosts.concat(Array.from({length:16},(_,i)=>({
+const longGrid=fixturePosts.concat(Array.from({length:24},(_,i)=>({
  ...fixturePosts[0],id:"scroll-"+i,blog:"photo-"+i,notes:0,tags:["garden"],title:""
 })));
 try{
@@ -24,15 +24,15 @@ try{
    if(q.get("mode")==="status")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({configured:true})});
    if(q.get("mode")==="tag")sampledBefore.push(Number(q.get("before")));
    if(q.get("mode")==="info")return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({blog:{title:"staff",description:"A preserved Tumblr blog"}})});
-   const posts=q.get("mode")==="tag"&&q.get("tag")!=="creepypasta"?longGrid:fixturePosts;
+   const posts=q.get("mode")==="tag"?longGrid:fixturePosts;
    return route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({posts,nextBefore:null,nextOffset:3,hasMore:false})});
  });
  let r;
  for(let attempt=0;attempt<(base.includes("pages.dev")?18:1);attempt++){
   r=await phone.goto(base,{waitUntil:"domcontentloaded",timeout:25000});
   const tag=await phone.locator("[data-tm-ui-release]").getAttribute("data-tm-ui-release").catch(()=>null);
-  if(tag==="era-v3")break;
-  if(attempt===17)throw new Error("Cloudflare has not published era-v3 after repeated checks.");
+  if(tag==="era-v4")break;
+  if(attempt===17)throw new Error("Cloudflare has not published era-v4 after repeated checks.");
   await phone.waitForTimeout(5000);
  }
  assert.equal(r.status(),200);
@@ -46,7 +46,10 @@ try{
  await phone.locator(".tm-photo-cell").first().click();
  await phone.getByRole("dialog",{name:"View photoset"}).waitFor({state:"visible"});
  await phone.getByRole("button",{name:"Close"}).first().click();
- console.log("PHOTO_VIEWER_OK");
+ await phone.locator(".tt-post:visible").first().getByRole("button",{name:"View post",exact:true}).click();
+ await phone.getByRole("dialog",{name:"Post",exact:true}).waitFor();
+ await phone.getByRole("button",{name:"Close post"}).click();
+ console.log("PHOTO_VIEWER_AND_POST_OK");
  await phone.getByRole("button",{name:"Like",exact:true}).first().click();
  await phone.getByRole("button",{name:"Account",exact:true}).click();
  await phone.locator(".tm-ios-account-list button").filter({hasText:"Likes"}).click();
@@ -60,8 +63,9 @@ try{
  await phone.getByRole("button",{name:"Show photo grid"}).click();
  await phone.locator(".era-image").first().click();
  await phone.getByRole("dialog",{name:"View photoset"}).waitFor({state:"visible"});
- await phone.getByRole("button",{name:"Close"}).first().click();
- await phone.locator(".tm-discover-context:visible").filter({hasText:"searches sampled"}).waitFor({state:"visible",timeout:30000});
+ await phone.getByRole("dialog",{name:"View photoset"}).getByRole("button",{name:"View post"}).click();
+ await phone.getByRole("button",{name:"Close post"}).click();
+ await phone.locator(".tm-discover[data-loaded=yes]:visible").waitFor({state:"visible",timeout:30000});
  const uniqueAnchors=new Set(sampledBefore.filter(Boolean));
  assert.ok(uniqueAnchors.size>=2,"Discover must sample multiple historical months");
  console.log("PERSONALIZED_EXPLORE_OK",uniqueAnchors.size);
@@ -75,12 +79,13 @@ try{
   await phone.locator(".tm-ios-tag-list button").first().click();
  }
  await searchTag();
- await phone.locator(".tm-discover-mode button").filter({hasText:"Top of this era"}).waitFor({state:"visible"});
+ await phone.locator(".tm-discover-mode button").filter({hasText:"Popular"}).waitFor({state:"visible"});
  await phone.locator(".tt-post:visible").first().waitFor({state:"visible",timeout:25000});
- await phone.locator(".tm-discover-context:visible").filter({hasText:"searches sampled"}).waitFor({state:"visible",timeout:30000});
- const firstTop=await phone.locator(".tt-post .tt-post-title").first().textContent();
+ await phone.locator(".tm-discover[data-loaded=yes]:visible").waitFor({state:"visible",timeout:30000});
+ const firstTop=await phone.locator(".tt-post:visible .tt-post-title").first().textContent();
  assert.equal(firstTop,"Viral January 2012 image","popular older post should rank above newer low-engagement post");
  console.log("TOP_OF_ERA_OK",firstTop);
+ await phone.waitForFunction(()=>!!document.querySelector(".tm-discover-mode")&&!Array.from(document.querySelectorAll(".tm-discover")).some(el=>el.offsetHeight&&el.dataset.loaded!=="yes"));
  const initial=sampledBefore.slice(-4),requests=sampledBefore.length;
  const titles=()=>phone.locator(".tt-post:visible .tt-post-title").allTextContents();
  const order=await titles();
@@ -94,16 +99,21 @@ try{
  await phone.locator(".era-image").first().waitFor();
  assert.equal(sampledBefore.length,requests);
  assert.equal(await phone.locator(".era-like.on").count(),2);
+ await phone.getByRole("button",{name:"Dashboard",exact:true}).click();
+ await phone.getByRole("button",{name:"Explore",exact:true}).click();
  await phone.waitForFunction(()=>document.querySelector(".tm-iphone-scroll").scrollTop===280,null,{timeout:2500});
  await searchTag();
- await phone.locator(".tm-discover-context:visible").waitFor();
+ await phone.locator(".tm-discover[data-loaded=yes]:visible").waitFor();
  assert.notDeepEqual(sampledBefore.slice(-4),initial);
+ await phone.locator(".tt-post:visible .tt-post-blog").first().click();
+ await phone.locator(".tm-blog-layout:visible").waitFor();
+ await phone.getByRole("button",{name:"Back to #creepypasta"}).click();
  console.log("STABLE_LIKES_AND_NEW_SAMPLES_OK");
  await phone.screenshot({path:"/tmp/tumblr-iphone-top.jpg",type:"jpeg",quality:75});
- await phone.locator(".tm-discover-mode button").filter({hasText:"Most recent"}).click();
- await phone.locator(".tt-post .tt-post-title").first().waitFor({state:"visible"});
- await phone.locator(".tm-discover-context:visible").filter({hasText:"searches sampled"}).waitFor({state:"visible"});
- const firstRecent=await phone.locator(".tt-post .tt-post-title").first().textContent();
+ await phone.locator(".tm-discover-mode button").filter({hasText:"Recent"}).click();
+ await phone.locator(".tt-post:visible .tt-post-title").first().waitFor({state:"visible"});
+ await phone.locator(".tm-discover[data-loaded=yes]:visible").waitFor({state:"visible"});
+ const firstRecent=await phone.locator(".tt-post:visible .tt-post-title").first().textContent();
  assert.equal(firstRecent,"Summer, 2012");
  console.log("RECENT_SORT_OK",firstRecent);
  assert.ok((await phone.locator(".tm-ios-nav-title").textContent()).includes(firstTag));
@@ -146,11 +156,14 @@ try{
  await desktop.locator(".classic-topnav button").filter({hasText:"Explore"}).click();
  await desktop.locator(".tm-options").waitFor({state:"visible"});
  console.log("SHARED_DESKTOP_DISCOVERY_OK");
- await desktop.locator(".tm-discover .tt-post-blog").first().click();
- for(const theme of ["column","win98"]){
+ await desktop.locator(".tm-discover:visible .tt-post-blog").first().click();
+ await desktop.locator(".theme-choice summary").click();
+ for(const theme of ["column","win98","zen","reblographix"]){
   await desktop.locator(".tm-theme-selection button").filter({hasText:theme}).click();
   await desktop.locator(".tm-blog-feed.theme-"+theme+" .tt-post").first().waitFor();
  }
+ await desktop.goBack();
+ await desktop.locator(".tm-discover:visible").waitFor();
  console.log("DESKTOP_AND_THEMES_OK");
  const mobileScroll=await phone.evaluate(()=>({scrollWidth:document.documentElement.scrollWidth,viewWidth:innerWidth}));
  assert.ok(mobileScroll.scrollWidth<=mobileScroll.viewWidth+3);

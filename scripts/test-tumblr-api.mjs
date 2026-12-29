@@ -42,5 +42,12 @@ try{
  assert.equal(r.body.blog.description,"Official blog");
  assert.match(r.body.blog.avatar,/avatar\/128$/);
  assert.ok(!JSON.stringify(r.body).includes("test-secret"));
+ r=await doRequest(endpoint+"?mode=blog&blog=staff&id=123&before=1356998400","test-secret");
+ assert.equal(r.body.posts[0].id,"123");
+ assert.equal(new URL(called.at(-1)).searchParams.get("id"),"123");
+ r=await doRequest(endpoint+"?mode=blog&blog=staff&id=124&before=1356998400","test-secret");
+ assert.deepEqual(r.body.posts,[],"reject newer posts and unrelated IDs");
+ r=await doRequest(endpoint+"?mode=blog&blog=staff&id=abc","test-secret");
+ assert.equal(r.status,400);
 }finally{globalThis.fetch=originalFetch}
 console.log("Tumblr Pages Function: configuration, validation, normalization and cutoff tests passed.");

@@ -2,7 +2,7 @@
 // Tumblr's OAuth Consumer Key remains private in Cloudflare secret TUMBLR_API_KEY.
 const headers={"Content-Type":"application/json; charset=utf-8","X-Content-Type-Options":"nosniff"};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{...headers,"Cache-Control":"no-store"}});
-const clean=(s,max=15000)=>String(s||"").replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi," ").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi," ").replace(/<br\s*\/?>/gi,"\n").replace(/<\/p>/gi,"\n").replace(/<[^>]+>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&quot;/gi,'"').replace(/&#39;/gi,"'").replace(/[ \t]+/g," ").replace(/ *\n */g,"\n").replace(/\n{3,}/g,"\n\n").replace(/\s+([.,!?;:])/g,"$1").trim().slice(0,max);
+const clean=(s,max=15000)=>String(s||"").replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi," ").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi," ").replace(/<br\s*\/?>/gi,"\n").replace(/<\/p>/gi,"\n").replace(/<[^>]+>/g," ").replace(/&(?:ldquo|rdquo);/gi,'"').replace(/&(?:lsquo|rsquo);/gi,"’").replace(/&hellip;/gi,"…").replace(/&mdash;/gi,"—").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&quot;/gi,'"').replace(/&#39;/gi,"'").replace(/[ \t]+/g," ").replace(/ *\n */g,"\n").replace(/\n{3,}/g,"\n\n").replace(/\s+([.,!?;:])/g,"$1").trim().slice(0,max);
 const safeUrl=s=>typeof s==="string"&&s.length<2500&&/^https:\/\//i.test(s)?s:null;
 const blogName=s=>{let n=String(s||"").trim().toLowerCase().replace(/^https?:\/\/(www\.)?/,"").replace(/\/.*$/,"").replace(/\.tumblr\.com$/,"");return /^[a-z0-9_-]{1,64}$/.test(n)?n:null};
 const listPhotos=post=>{
@@ -33,13 +33,14 @@ const embeddingVariants=post=>{
 function trailFrom(post){
  const npf=Array.isArray(post.trail)?post.trail:[];
  const items=npf.slice(-8).map(x=>({
+  id:String(x.post?.id||""),
   blog:String(x.blog?.name||x.broken_blog_name||"unknown").slice(0,70),
   text:clean((Array.isArray(x.content)?x.content:[]).filter(b=>b.type==="text").map(b=>b.text).join("\n")||"",850),
   images: listPhotos(x).slice(0,2)
  }));
  if(items.length)return items;
  if(post.reblogged_from_name){
-  return [{blog:String(post.reblogged_from_name).slice(0,70),text:"",images:[]}];
+  return [{id:String(post.reblogged_from_id||""),blog:String(post.reblogged_from_name).slice(0,70),text:"",images:[]}];
  }
  return [];
 }
@@ -61,6 +62,7 @@ function normalize(post){
   quote:type==="quote"?clean(post.text||post.quote||"",2000):"",
   quoteSource:type==="quote"?clean(post.source||"",500):"",
   images:listPhotos(post),imageCandidates:embeddingVariants(post),trail,
+  rootBlog:blogName(post.reblogged_root_name),rootId:String(post.reblogged_root_id||""),
   tags:Array.isArray(post.tags)?post.tags.filter(t=>typeof t==="string").map(t=>t.slice(0,90)).slice(0,30):[],
   notes:Number(post.note_count)||0,
   url:safeUrl(post.post_url),reblogFrom:post.reblogged_from_name||trail.at(-1)?.blog||null,
@@ -79,7 +81,9 @@ function validate(search){
  if(!Number.isSafeInteger(before)||before<0||before>4102444800)return {error:"Invalid historical timestamp."};
  if(!Number.isSafeInteger(limit)||limit<1||limit>20)return {error:"Limit must be between 1 and 20."};
  if(!Number.isSafeInteger(offset)||offset<0||offset>5000)return {error:"Invalid pagination offset."};
- return {mode,blog,tag,before,limit,offset};
+ const id=search.get("id")||"";
+ if(id&&(mode!=="blog"||!/^\d{1,25}$/.test(id)))return {error:"Invalid post ID."};
+ return {mode,blog,tag,before,limit,offset,id};
 }
 export async function onRequestGet({request,env}){
  const options=new URL(request.url).searchParams;
@@ -91,9 +95,9 @@ export async function onRequestGet({request,env}){
  url.searchParams.set("api_key",env.TUMBLR_API_KEY);
  if(opts.mode!=="info"){
   url.searchParams.set("limit",String(opts.limit));
-  if(opts.before)url.searchParams.set("before",String(opts.before));
+  if(opts.before&&!opts.id)url.searchParams.set("before",String(opts.before));
   if(opts.mode==="blog"){
-   url.searchParams.set("offset",String(opts.offset));
+   if(opts.id)url.searchParams.set("id",opts.id);else url.searchParams.set("offset",String(opts.offset));
    url.searchParams.set("npf","true");
    url.searchParams.set("reblog_info","true");
   } else url.searchParams.set("tag",opts.tag);
@@ -116,7 +120,7 @@ export async function onRequestGet({request,env}){
   }
   const raw=opts.mode==="blog"?data?.response?.posts:data?.response;
   if(!Array.isArray(raw))return json({error:"Unexpected Tumblr response."},502);
-  const posts=raw.map(normalize).filter(p=>p.timestamp>0&&(!opts.before||p.timestamp<opts.before));
+  const posts=raw.map(normalize).filter(p=>(!opts.id||opts.id===p.id)&&p.timestamp>0&&(!opts.before||p.timestamp<opts.before));
   // Tumblr /tagged is not offset-paginated, and may return fewer than 20 items
   // even when older posts still exist. The next cursor must also respect
   // featured_timestamp when provided by Tumblr.

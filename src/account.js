@@ -68,9 +68,10 @@ export function usePseudoAccount(){
  };
  const logout=async()=>{
   setPending(true);
-  try{await call({action:"logout"});update(empty);setStatus({loading:false,configured:true,signedIn:false});return true}
+  try{await call({action:"logout"});writes.current.clear();update(empty);setStatus({loading:false,configured:true,signedIn:false});return true}
   catch(e){setError(e.message);return false}finally{setPending(false)}
  };
+ const writes=useRef(new Map());
  const item=async(kind,id,active,post)=>{
   setError("");
   if(!status.signedIn){setError("Sign in to save your changes across devices");return false}
@@ -90,8 +91,33 @@ export function usePseudoAccount(){
    next.drafts=active?[post,...old.drafts.filter(d=>String(d.id)!==String(id))]:old.drafts.filter(d=>String(d.id)!==String(id));
   }
   update(next);
-  try{await call({action:"item",kind,id:String(id),active,post});return true}
-  catch(e){setError(e.message);update(old);return false}
+  // Order changes to the same item. A failed write must not revert other actions.
+  const key=kind+":"+id;
+  const field={like:"likes",save:"saved",follow:"follows",draft:"drafts"}[kind];
+  const mapped=kind==="like"||kind==="save";
+  const matches=x=>kind==="follow"?x===id:String(x.id)===String(id);
+  const queue=writes.current;
+  const entry=queue.get(key)||{tail:Promise.resolve(),confirmed:mapped?old[field][id]:old[field].find(matches)};
+  queue.set(key,entry);
+  const op=entry.tail.then(async()=>{
+   try{
+    await call({action:"item",kind,id:String(id),active,post});
+    entry.confirmed=active?(kind==="follow"?id:post):undefined;
+    return true;
+   }catch(e){
+    if(entry.tail===op&&queue.get(key)===entry){
+     setError(e.message);
+     const latest=current.current;
+     const values=mapped?{...latest[field]}:latest[field].filter(x=>!matches(x));
+     if(mapped){if(entry.confirmed)values[id]=entry.confirmed;else delete values[id]}
+     else if(entry.confirmed)values.unshift(entry.confirmed);
+     update({...latest,[field]:values});
+    }
+    return false;
+   }finally{if(entry.tail===op&&queue.get(key)===entry)queue.delete(key)}
+  });
+  entry.tail=op;
+  return op;
  };
  const follow=name=>item("follow",clean(name),!current.current.follows.includes(clean(name)));
  const like=post=>item("like",String(post.id),!current.current.likes[post.id],post);

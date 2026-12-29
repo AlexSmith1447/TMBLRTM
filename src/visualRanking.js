@@ -46,6 +46,16 @@ export function safePost(raw){
   url:typeof raw.url==="string"&&/^https:\/\//.test(raw.url)?raw.url.slice(0,1900):null,
   reblogFrom:String(raw.reblogFrom||"").slice(0,70)};
 }
+// Give dissimilar favorites their own retrieval anchors, even after a burst of similar likes.
+export function visualInterests(vectors){
+ const selected=[];
+ for(const v of vectors){
+  if(!v||!isVector(v)||selected.some(x=>similarity(v,x)>.9))continue;
+  selected.push(v);
+  if(selected.length===12)break;
+ }
+ return selected;
+}
 export function scoreCandidates(rows,{anchorVectors=[],seedVector=null,excludeIds=[],before=Infinity,limit=32,rotation=0}={}){
  const anchors=anchorVectors.filter(Boolean);
  const exclude=new Set(excludeIds.map(String));

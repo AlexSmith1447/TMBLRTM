@@ -40,12 +40,17 @@ export function buildPostGraph(posts=[],{liked={},saved={},followed=[]}={}){
    blogSources.set(origin,(blogSources.get(origin)||0)+(likedPost?5:1));
   }
  }
- for(const [tag,value] of [...weights]){
-  const neighbors=[];
-  for(const [pair,n] of tagPairs){
-   const [a,b]=pair.split("|");
-   if(a===tag)neighbors.push([b,n]);if(b===tag)neighbors.push([a,n]);
+ const adjacent=new Map();
+ for(const [pair,n] of tagPairs){
+  const [a,b]=pair.split("|");
+  for(const [tag,other] of [[a,b],[b,a]]){
+   if(!weights.has(tag))continue;
+   if(!adjacent.has(tag))adjacent.set(tag,[]);
+   adjacent.get(tag).push([other,n]);
   }
+ }
+ for(const [tag,value] of [...weights]){
+  const neighbors=adjacent.get(tag)||[];
   neighbors.sort((a,b)=>b[1]-a[1]);
   for(const [neighbor,n] of neighbors.slice(0,8)){
    const total=tagCounts.get(neighbor)||1;
@@ -81,13 +86,33 @@ export function relatedBlogs(graph,followed=[],rotation=0,limit=8){
   .sort((a,b)=>(b[1]+(entropyHash(b[0]+rotation)%100)*.001)-(a[1]+(entropyHash(a[0]+rotation)%100)*.001))
   .slice(0,limit).map(([name,score])=>({name,score}));
 }
+// Merge overlapping interests, keeping generic, frequently shared tags
+// from collapsing every subject into a single group.
+export function interestGroups(favorites){
+ const groups=[],counts=new Map();
+ const rows=favorites.slice(0,500).map(p=>[...new Set((p.tags||[]).map(cleanTag).filter(validTag))].slice(0,12));
+ for(const row of rows)for(const t of row)counts.set(t,(counts.get(t)||0)+1);
+ for(const row of rows){
+  if(!row.length)continue;
+  const distinct=row.filter(t=>counts.get(t)<=Math.max(1,rows.length*.55));
+  const tags=distinct.length?distinct:row;
+  let match,high=0;
+  for(const group of groups){
+   const score=tags.filter(t=>group.has(t)).length/Math.min(tags.length,group.size);
+   if(score>high&&score>=.4){match=group;high=score}
+  }
+  if(!match){match=new Map();groups.push(match)}
+  for(const tag of tags)match.set(tag,(match.get(tag)||0)+1);
+ }
+ return groups.map(g=>[...g.keys()].sort((a,b)=>g.get(b)-g.get(a)).slice(0,6));
+}
 export function buildDiscoveryJobs({posts=[],liked={},saved={},followed=[],rotation=0,page=0,date,anchors,opens=[]}){
  const graph=buildPostGraph(posts,{liked,saved,followed});
  // Use distinct posts as interest anchors. Two tags that co-occur on one
  // favorite should not automatically take both personal retrieval slots.
  const turn=rotation+page;
  const favorites=[...Object.values(saved),...Object.values(liked)].filter(p=>p&&(!p.date||p.date<=date));
- const groups=favorites.map(p=>(p.tags||[]).map(cleanTag).filter(validTag)).filter(g=>g.length);
+ const groups=interestGroups(favorites);
  const seeds=[];
  for(const group of rotate(groups,turn)){
   if(group.some(t=>seeds.includes(t)))continue;

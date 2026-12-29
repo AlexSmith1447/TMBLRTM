@@ -48,6 +48,19 @@ export function matches(input,known=[]){
  const options=[...new Set([...h.queries,...known,...h.tags,...discoverySeeds,...DEFAULT_TOPICS].map(cleanTag))];
  return [...new Set([q,...options.filter(t=>t.startsWith(q)),...options.filter(t=>t.includes(q))])].filter(Boolean).slice(0,10);
 }
+// A passing glance is ambiguous. Only repeated short exposures count,
+ // and only as a weak, decaying signal for the same tags on this device.
+export function notice(post,long){
+ const h=historyData(),now=Date.now();
+ for(const tag of (post.tags||[]).slice(0,4)){
+  const key=cleanTag(tag);
+  const prev=new Map(h.attention||[]).get(key);
+  if(prev&&now-prev.time<10000)continue;
+  const value=(prev?.value||0)*Math.exp(-(now-(prev?.time||now))/604800000);
+  h.attention=update(h.attention||[],key,{time:now,value:Math.max(-6,Math.min(6,value+(long?2:-1)))},150);
+ }
+ write(h);
+}
 export function recordView(p,engaged=false){
  const h=historyData(),now=Date.now(),key=hash(identity(p));
  const old=new Map(h.seen).get(key);
@@ -74,6 +87,7 @@ export function windows(date,turn,count=4){
  return Array.from({length:count},(_,i)=>Math.floor(end-span*(i+(turn*.61803398875)%1)/count));
 }
 export function rankBatch(rows,profile,options,history,now=Date.now()){
+ const attention=new Map(history.attention||[]);
  const seen=new Map(history.seen),opens=new Map(history.topics);
  const scored=rows.map(p=>{
   const image=identity(p);
@@ -83,7 +97,11 @@ export function rankBatch(rows,profile,options,history,now=Date.now()){
   const clicked=Math.max(0,...(p.tags||[]).map(t=>opens.get(cleanTag(t))||0));
   const visual=Number.isFinite(p.visualScore)?Math.min(14,p.visualScore*18):0;
   const topic=(p.tags||[]).map(cleanTag).filter(t=>profile.weights.has(t)).sort((a,b)=>profile.weights.get(b)-profile.weights.get(a))[0];
-  const score=scorePost(p,profile,options)-repeat-kept+visual+(clicked?3*Math.exp(-(now-clicked)/604800000):0);
+  const focus=(p.tags||[]).slice(0,4).reduce((sum,tag)=>{
+   const a=attention.get(cleanTag(tag));
+   return !a||Math.abs(a.value)<1.8?sum:sum+a.value*Math.exp(-(now-a.time)/604800000);
+  },0);
+  const score=scorePost(p,profile,options)+(options.tag?0:Math.max(-2,Math.min(3,focus*.45)))-repeat-kept+visual+(clicked?3*Math.exp(-(now-clicked)/604800000):0);
   return {p,score,topic};
  });
  if(options.sort==="recent")return scored.sort((a,b)=>b.p.timestamp-a.p.timestamp).map(x=>x.p);
@@ -110,4 +128,8 @@ export function appendUnique(existing,batch){
   ids.add(String(p.id));images.add(identity(p));next.push(p);
  }
  return next;
+}
+
+export function photoBatch(previous,ranked,limit=30){
+ return appendUnique(previous,ranked.filter(p=>p.images?.length)).slice(0,previous.length+limit);
 }

@@ -110,7 +110,7 @@ export default function AccountPanel({account,compact=false}){
       <div className="tm-account-setting"><div><strong>Import previous local activity</strong><small>Bring over likes, bookmarks and follows from this device; existing cloud items are preserved</small></div>
        <button onClick={async()=>{setMessage("");if(await importLocal())setMessage("Previous device activity imported.")}} disabled={pending} className="tm-account-button"><Upload size={14}/> Import</button>
       </div>
-      <div className="tm-account-setting"><div><strong>Image recommendations</strong><small>Verify real image processing and check the temporary image index.</small></div>
+      <details className="account-tools"><summary>Advanced settings</summary><div className="tm-account-setting"><div><strong>Image recommendations</strong><small>Verify real image processing and check the temporary image index.</small></div>
         <button type="button" onClick={testImageAI} disabled={checkingAI} className="tm-account-button"><RefreshCw size={15}/> {checkingAI?"Checking…":"Test AI"}</button>
       </div>
       <div className="tm-account-setting"><div><strong>Upgrade cached images</strong>
@@ -141,7 +141,7 @@ export default function AccountPanel({account,compact=false}){
          <small>Checks use Workers AI and may count toward your daily free allocation. Results verify inference, not recommendation quality.</small>
         </>}
       </div>}
-      <button className="tm-account-signout" onClick={logout} disabled={pending}><LogOut size={15}/> Sign out</button>
+      </details><button className="tm-account-signout" onClick={logout} disabled={pending}><LogOut size={15}/> Sign out</button>
     </div>}
    {message&&<p className="tm-account-success"><Check size={14}/>{message}</p>}
    {(imageError||error)&&<p className="tm-account-error">{imageError||error}</p>}

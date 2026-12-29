@@ -1,4 +1,4 @@
-import React,{useEffect,useState,useRef} from "react";
+import React,{useLayoutEffect,useEffect,useState,useRef} from "react";
 import {Home,Search,LayoutGrid,List,UserRound,SquarePen,ChevronLeft,Clock3,RefreshCw,Heart,Bookmark,Users,Camera,Type,Quote,Link2,MessageCircle,Film,Headphones,Plus,ArrowLeft,X,ExternalLink,Compass} from "lucide-react";
 import {matches} from "./browsing.js";
 import LiveArchive from "./LiveArchive.jsx";
@@ -22,64 +22,100 @@ function MobileTumblr({
  date,tab,blog,tag,filterType,followed,notes,account,onToggleFollow,suggestedTags=[],
  onView,onTag,onBlog,onType,onTime,onPrefs,onNewText
 }){
- const [screen,setScreen]=useState("feed");
  const [query,setQuery]=useState("");
  const [photos,setPhotos]=useState(true);
- const [origin,setOrigin]=useState("");
- const savedScroll=useRef(0);
- const [refreshKey,setRefreshKey]=useState(0);
- const inputRef=useRef(null);
- const scrollRef=useRef(null);
+ const [refreshKey,setRefreshKey]=useState({});
+ const inputRef=useRef(null),scrollRef=useRef(null),savedScroll=useRef(0);
+ const positions=useRef({}),serial=useRef(0),gesture=useRef(null);
+ const [section,setSection]=useState("dashboard");
+ const [stacks,setStacks]=useState({dashboard:[],account:[],explore:[]});
+ const [visited,setVisited]=useState(false);
+ const [composing,setComposing]=useState(false);
+ const stack=stacks[section],current=stack.at(-1);
+ const active=current?.id||section;
+ const screen=composing?"compose":current||section==="dashboard"?"feed":section;
+ const title=composing?"New Post":current?.title||(section==="account"?account.profile.handle:section==="explore"?"Explore":"Dashboard");
+ const back=stack.at(-2)?.title||(section==="explore"?"Explore":section==="account"?"Account":"Dashboard");
  const isFeed=screen==="feed";
- const title=screen==="explore"?"Explore":screen==="account"?account.profile.handle:screen==="compose"?"New Post":tab==="likes"?"Likes":tab==="saved"?"Bookmarks":tab==="notes"?"Posts":blog?blog:tag?"#"+tag:filterType!=="all"?TYPES.find(t=>t.id===filterType)?.name+" Posts":"Dashboard";
- function change(view,nextScreen="feed"){
-  if(view)onView(view);
-  if(view||nextScreen!=="feed")setOrigin("");
-  setScreen(nextScreen);
-
-  scrollRef.current?.scrollTo({top:0,behavior:"instant"});
+ const savePosition=()=>{positions.current[active]=scrollRef.current?.scrollTop||0};
+ useLayoutEffect(()=>{
+  scrollRef.current?.scrollTo(0,composing?0:positions.current[active]||0);
+ },[active,composing]);
+ useLayoutEffect(()=>{positions.current={};savedScroll.current=0;scrollRef.current?.scrollTo(0,0)},[date]);
+ function switchTab(next){
+  if(!composing)savePosition();
+  setComposing(false);
+  if(next==="explore")setVisited(true);
+  if(section===next&&!composing){
+   if(current)setStacks(old=>({...old,[section]:[]}));
+   else scrollRef.current?.scrollTo({top:0,behavior:"smooth"});
+  }
+  setSection(next);
  }
- function captureGrid(){
-  if(!query.trim())savedScroll.current=scrollRef.current?.scrollTop||0;
+ function push(route){
+  if(query.trim()&&screen==="explore"){positions.current.explore=savedScroll.current;setQuery("")}
+  else savePosition();
+  const id="route"+(++serial.current);
+  if(stack.length>=6)delete positions.current[stack[0].id];
+  setStacks(old=>({...old,[section]:[...old[section].slice(-5),{...route,id}]}));
  }
- function restoreGrid(){
-  requestAnimationFrame(()=>scrollRef.current?.scrollTo(0,savedScroll.current));
+ function change(view){
+  if(view==="dashboard")switchTab("dashboard");
+  else push({tab:view,title:{likes:"Likes",saved:"Bookmarks",notes:"Posts"}[view]});
  }
  function editQuery(value){
-  captureGrid();
+  if(!query.trim())savedScroll.current=scrollRef.current?.scrollTop||0;
   setQuery(value);
-  if(!value.trim())restoreGrid();
- }
- function rememberExplore(){
-  captureGrid();
-  setOrigin("explore");
+  if(!value.trim())requestAnimationFrame(()=>scrollRef.current?.scrollTo(0,savedScroll.current));
  }
  function chooseTag(next){
-  if(!next.trim())return;
-  if(screen==="explore"){
-   rememberExplore();
-  }
-  onTag(next);setQuery("");change(null,"feed");
+  const name=next.replace(/^#/,"").trim();
+  if(!name)return;
+  onTag(name);push({tag:name,tab:"explore",title:"#"+name});
  }
+ function chooseBlog(name){onBlog(name);push({blog:name,title:name})}
  function goBack(){
-  if(origin==="explore"){
-   setScreen("explore");setOrigin("");
-   restoreGrid();
-  }else change("dashboard");
+  if(composing){setComposing(false);return}
+  if(!current){switchTab("dashboard");return}
+  delete positions.current[active];
+  setStacks(old=>({...old,[section]:stack.slice(0,-1)}));
  }
- function chooseBlog(next){if(screen==="explore"){rememberExplore();setQuery("")}onBlog(next);change(null,"feed")}
- function compose(type){setScreen("feed");if(type==="text")onNewText();else onType(type)}
- useEffect(()=>{if(screen==="feed")scrollRef.current?.scrollTo({top:0,behavior:"instant"})},[tab,blog,tag,filterType,date]);
- useEffect(()=>{const listener=e=>{if(e.key==="Escape"&&screen!=="feed")setScreen("feed")};window.addEventListener("keydown",listener);return()=>window.removeEventListener("keydown",listener)},[screen]);
+ function compose(type){
+  setComposing(false);
+  if(type==="text"){onNewText();return}
+  const id="route"+(++serial.current);
+  setSection("dashboard");setStacks(old=>({...old,dashboard:[{id,type,title:TYPES.find(t=>t.id===type).name+" Posts"}]}));
+ }
+ function startGesture(e){
+  if(e.touches.length!==1||e.target.closest('[role=dialog],input,textarea,select'))return;
+  const t=e.touches[0];gesture.current={x:t.clientX,y:t.clientY,top:scrollRef.current.scrollTop<=0};
+ }
+ function finishGesture(e){
+  const start=gesture.current;gesture.current=null;
+  if(!start||e.touches.length)return;
+  const dx=e.changedTouches[0].clientX-start.x,dy=e.changedTouches[0].clientY-start.y;
+  if(current&&start.x<32&&dx>78&&dx>2*Math.abs(dy))goBack();
+  else if(start.top&&dy>82&&dy>2*Math.abs(dx)&&!query&&(screen==="explore"||active==="dashboard"||current?.tag)){
+   positions.current[active]=0;setRefreshKey(old=>({...old,[active]:(old[active]||0)+1}));
+  }
+ }
+ useEffect(()=>{
+  if(tab==="notes"&&current?.tab!=="notes")push({tab:"notes",title:"Posts"});
+ },[tab]);
+ useEffect(()=>{
+  function escape(e){if(e.key==="Escape"&&!document.querySelector('[role=dialog]'))goBack()}
+  window.addEventListener("keydown",escape);return()=>window.removeEventListener("keydown",escape);
+ });
+ const shared={mobileMode:true,date,followed,account,onToggleFollow,onTag:chooseTag,onBlog:chooseBlog};
  const matching=matches(query,suggestedTags);
  const blogQuery=query.trim().replace(/^@/,"").toLowerCase();
  const isFullCompose=screen==="compose";
  return <div className={"tm-iphone"+(isFullCompose?" tm-iphone-composing":"")} aria-label="Tumblr 2012 iPhone interface">
   <div className="tm-ios-toolbar">
     <div className="tm-ios-nav">
-      <div className="tm-ios-nav-leading">{(screen!=="feed"||blog||tag||tab!=="dashboard"||filterType!=="all")?
-       <button className="tm-ios-back" onClick={goBack} aria-label={origin?"Back to Explore":"Back to dashboard"}><ChevronLeft size={20}/> <span>{origin?"Explore":"Dashboard"}</span></button>:
-       <button className="tm-ios-logo-mini" onClick={()=>setScreen("account")} aria-label="Open account">t</button>}
+      <div className="tm-ios-nav-leading">{(screen!=="feed"||current)?
+       <button className="tm-ios-back" onClick={goBack} aria-label={"Back to "+(current?back:"dashboard")}><ChevronLeft size={20}/> <span>{current?back:"Dashboard"}</span></button>:
+       <button className="tm-ios-logo-mini" onClick={()=>switchTab("account")} aria-label="Open account">t</button>}
       </div>
       <strong className="tm-ios-nav-title">{title}</strong>
       <div className="tm-ios-nav-trailing">
@@ -90,21 +126,19 @@ function MobileTumblr({
     </div>
   </div>
 
-  <div className="tm-iphone-scroll" ref={scrollRef} >
-    {isFeed&&<>
-      {tab==="notes"?<div className="tm-ios-notes">
+  <div className="tm-iphone-scroll" ref={scrollRef} onTouchStart={startGesture} onTouchEnd={finishGesture} onTouchCancel={()=>gesture.current=null}>
+    <div hidden={active!=="dashboard"||composing}>
+      <LiveArchive {...shared} key={refreshKey.dashboard||0} tab="dashboard"/>
+    </div>
+    {Object.values(stacks).flat().map(route=><div className="route-pane" hidden={active!==route.id||composing} key={route.id}>
+     {route.tab==="notes"?<div className="tm-ios-notes">
         <div className="tm-ios-section-header">YOUR POSTS</div>
         {notes.length?notes.map(post=><article className="tm-ios-draft" key={post.id}><small>{post.date} · Private draft</small><h3>{post.title||"Untitled"}</h3><p>{post.text}</p></article>):<div className="tm-ios-info">No drafts yet. Tap Compose, then Text, to save one.</div>}
         <button className="tm-ios-draft-button" onClick={onNewText}><SquarePen size={16}/> Write a post</button>
       </div>:
-      <LiveArchive
-        key={"mobile-"+refreshKey}
-        mobileMode
-        date={date} tab={tab} initialBlog={blog} initialTag={tag}
-        initialType={filterType} followed={followed} account={account} onToggleFollow={onToggleFollow} onTag={chooseTag} onBlog={chooseBlog}
-      />}
-    </>}
-    {(screen==="explore"||origin==="explore")&&<div key="explore" hidden={screen!=="explore"} className="tm-ios-tag-page tm-ios-explore-page">
+      <LiveArchive {...shared} key={refreshKey[route.id]||0} tab={route.tab||"dashboard"} initialType={route.type||"all"} initialTag={route.tag} initialBlog={route.blog}/>}
+    </div>)}
+    {visited&&<div key="explore" hidden={screen!=="explore"} className="tm-ios-tag-page tm-ios-explore-page">
       <form onSubmit={e=>{e.preventDefault();if(query.startsWith("@")&&/^[a-z0-9_-]{1,64}$/.test(blogQuery))chooseBlog(blogQuery);else if(query.trim())chooseTag(query.trim().replace(/^#/,""))}}>
         <div className="tm-ios-search-input"><Search size={17}/><input ref={inputRef} type="search" value={query} onChange={e=>editQuery(e.target.value)} placeholder="Search tags" maxLength={80} aria-label="Search Tumblr tags" autoComplete="off"/>
           {!query&&<button type="button" className="era-layout" aria-label={photos?"Show posts":"Show photo grid"} onClick={()=>{
@@ -114,11 +148,11 @@ function MobileTumblr({
       </form>
       {query.trim()?<>
         <div className="tm-ios-section-header">MATCHING TAGS</div>
-        <div className="tm-ios-tag-list">{matching.map((name,i)=><button key={name} onClick={()=>chooseTag(name)}><span className={"tm-ios-tag-icon n"+i}>#</span><span className="tm-ios-tag-label"><strong>{name}</strong><small>Browse historical posts</small></span><span className="tm-ios-chevron">›</span></button>)}
+        <div className="tm-ios-tag-list">{matching.map((name,i)=><button key={name} onClick={()=>chooseTag(name)}><span className={"tm-ios-tag-icon n"+i}>#</span><span className="tm-ios-tag-label"><strong>{name}</strong><small>View tag</small></span><span className="tm-ios-chevron">›</span></button>)}
         {/^[a-z0-9_-]{1,64}$/.test(blogQuery)&&<button onClick={()=>chooseBlog(blogQuery)}>Visit @{blogQuery}</button>}</div>
       </>:null}
       <div hidden={!!query.trim()}>
-        <LiveArchive key={refreshKey} mobileMode mobilePhotos={photos} account={account} onToggleFollow={onToggleFollow} date={date} tab="explore" initialTag="" initialBlog="" initialType="all" followed={followed} onTag={chooseTag} onBlog={chooseBlog}/>
+        <LiveArchive key={refreshKey.explore||0} mobileMode mobilePhotos={photos} account={account} onToggleFollow={onToggleFollow} date={date} tab="explore" initialTag="" initialBlog="" initialType="all" followed={followed} onTag={chooseTag} onBlog={chooseBlog}/>
       </div>
     </div>}
     {screen==="account"&&<div className="tm-ios-account">
@@ -147,10 +181,10 @@ function MobileTumblr({
   </div>
 
   <nav className="tm-ios-tabbar" aria-label="Tumblr iPhone bottom navigation">
-    <button className={isFeed&&tab==="dashboard"&&!tag&&!blog?"selected":""} onClick={()=>change("dashboard")} aria-label="Dashboard"><Home size={25} fill={isFeed&&tab==="dashboard"&&!tag&&!blog?"currentColor":"none"}/><small>Dashboard</small></button>
-    <button className={screen==="explore"||(isFeed&&tab==="explore")?"selected":""} onClick={()=>{setQuery("");if(screen==="explore")setRefreshKey(n=>n+1);change(null,"explore")}} aria-label="Explore"><svg width="26" height="26" viewBox="0 0 26 26"><path fill="currentColor" fillRule="evenodd" d="M2 14 14 2H24V12L12 24ZM16 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0"/></svg><small>Explore</small></button>
-    <button className={screen==="account"?"selected":""} onClick={()=>change(null,"account")} aria-label="Account"><UserRound size={24} fill={screen==="account"?"currentColor":"none"}/><small>Account</small></button>
-    <button className={screen==="compose"?"selected compose-active":"compose-button"} onClick={()=>change(null,"compose")} aria-label="Compose"><SquarePen size={23}/><small>Post</small></button>
+    <button className={section==="dashboard"&&!composing?"selected":""} onClick={()=>change("dashboard")} aria-label="Dashboard"><Home size={25} fill={section==="dashboard"&&!composing?"currentColor":"none"}/><small>Dashboard</small></button>
+    <button className={section==="explore"&&!composing?"selected":""} onClick={()=>{switchTab("explore")}} aria-label="Explore"><svg width="26" height="26" viewBox="0 0 26 26"><path fill="currentColor" fillRule="evenodd" d="M2 14 14 2H24V12L12 24ZM16 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0"/></svg><small>Explore</small></button>
+    <button className={section==="account"&&!composing?"selected":""} onClick={()=>switchTab("account")} aria-label="Account"><UserRound size={24} fill={screen==="account"?"currentColor":"none"}/><small>Account</small></button>
+    <button className={screen==="compose"?"selected compose-active":"compose-button"} onClick={()=>{if(!composing)savePosition();setComposing(!composing)}} aria-label="Compose"><SquarePen size={23}/><small>Post</small></button>
   </nav>
  </div>;
 }

@@ -7,7 +7,7 @@
  * never bulk-mirror Tumblr or archive media bytes.
  */
 import {isAccountAuthorized} from "./account.js";
-import {VISUAL_MODEL,VISUAL_DIMENSIONS,normalizedVector,safePost,scoreCandidates} from "../../src/visualRanking.js";
+import {VISUAL_MODEL,VISUAL_DIMENSIONS,normalizedVector,safePost,visualInterests,scoreCandidates} from "../../src/visualRanking.js";
 
 const RETENTION=60*60*60,MAX_POSTS=5,DAILY_BUDGET=120;
 const output=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{
@@ -254,9 +254,9 @@ async function recommendations(db,query){
  }).filter(Boolean);
  if(!items.length)return output({items:[],indexed:0,method:"embeddinggemma-2",ready:true});
  const byID=new Map(items.map(x=>[String(x.post.id),x]));
- const profile=await db.prepare("SELECT kind,item_id FROM tm_items WHERE kind IN ('like','save') ORDER BY updated_at DESC LIMIT 24").all();
+ const profile=await db.prepare("SELECT kind,item_id FROM tm_items WHERE kind IN ('like','save') ORDER BY updated_at DESC LIMIT 500").all();
  const ids=(profile.results||[]).map(x=>String(x.item_id));
- const anchors=ids.map(id=>byID.get(id)?.vector).filter(Boolean).slice(0,12);
+ const anchors=visualInterests(ids.map(id=>byID.get(id)?.vector));
  const seedVector=byID.get(seed)?.vector||null;
  if(seed&&!seedVector)return output({items:[],indexed:items.length,reason:"seed_not_indexed",ready:true});
  const excluded=new Set(ids);if(seed)excluded.add(seed);

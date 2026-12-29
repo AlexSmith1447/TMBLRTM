@@ -1,4 +1,4 @@
-import React,{useEffect,useState,useRef,useMemo} from "react";
+import React,{useLayoutEffect,useEffect,useState,useRef,useMemo} from "react";
 import {createRoot} from "react-dom/client";
 import {Home,Compass,Tag,Heart,Bookmark,CalendarDays,Users,ChevronRight,Menu,Sun,Moon,Info,Camera,Quote,Type,Link2,MessageSquare,Video,Headphones,Plus,ExternalLink,X,ArrowLeft,ArrowRight,Search,Clock3,SlidersHorizontal,BookOpen,Archive,Check} from "lucide-react";
 import {matches,rememberQuery} from "./browsing.js";
@@ -13,9 +13,13 @@ import "./classic2012.css";
 import "./iphone2012.css";
 import "./discovery.css";
 import "./era.css";
+import "./stream.css";
 
 const read=(key,def)=>{try{return JSON.parse(localStorage.getItem(key))??def}catch{return def}};
-const userDate=()=>read("tm-date","2012-12-31");
+const userDate=()=>{
+ const d=new URLSearchParams(location.search).get("through");
+ return /^201[0-5]-\d\d-\d\d$|^2009-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().startsWith(d)?d:read("tm-date","2012-12-31");
+};
 const formats=[["text","Text",Type],["photo","Photo",Camera],["quote","Quote",Quote],["link","Link",Link2],["chat","Chat",MessageSquare],["audio","Audio",Headphones],["video","Video",Video]];
 const phoneViewport=()=>typeof window!=="undefined"&&(window.matchMedia("(max-width: 700px)").matches||(/iPhone|iPod|Android.+Mobile/i.test(navigator.userAgent)&&window.innerWidth<1024));
 const validBlog=raw=>{let name=raw.trim().toLowerCase().replace(/^https?:\/\//,"").replace(/^www\./,"").replace(/\.tumblr\.com.*$/,"").replace(/\/.*$/,"");return /^[a-z0-9_-]{1,64}$/.test(name)?name:null};
@@ -74,7 +78,42 @@ function App(){
     if(account.status.signedIn)account.follow(name);
     else setSavedBlogs(prev=>prev.includes(name)?prev.filter(x=>x!==name):[name,...prev])
   };
-  const view=key=>{if(key==="explore")setVisit(v=>v+1);setTab(key);setTag("");setBlog("");setFilterType("all");setMobile(false)};
+  // Keep the latest desktop routes mounted for native Back and Forward.
+  const [recent,setRecent]=useState([]);
+  const restoring=useRef(false),lastRoute=useRef(null),scrolls=useRef(new Map());
+  const route={tab,blog,tag,filterType,visit};
+  const routeKey=JSON.stringify([tab,blog,tag,filterType,tag?visit:0]);
+  useEffect(()=>{
+    if(phoneUI)return;
+    const auto=history.scrollRestoration;
+    history.scrollRestoration="manual";
+    const back=e=>{
+      const r=e.state?.tumblrRoute;
+      if(!r)return;
+      restoring.current=true;
+      setVisit(r.visit);setTab(r.tab);setBlog(r.blog);setTag(r.tag);setFilterType(r.filterType);
+      setSearchOpen(false);setDrawer(false);setAccountOpen(false);
+    };
+    window.addEventListener("popstate",back);
+    return()=>{window.removeEventListener("popstate",back);history.scrollRestoration=auto};
+  },[phoneUI]);
+  useLayoutEffect(()=>{
+    if(phoneUI){lastRoute.current=null;return}
+    const prior=lastRoute.current;
+    if(!restoring.current){
+      if(!prior)history.replaceState({tumblrRoute:route},"",location.href);
+      else if(prior!==routeKey)history.pushState({tumblrRoute:route},"",location.pathname);
+    }
+    restoring.current=false;
+    lastRoute.current=routeKey;
+    setRecent(old=>[{key:routeKey,route,date},...old.filter(x=>x.key!==routeKey&&x.date===date)].slice(0,6));
+    window.scrollTo(0,scrolls.current.get(routeKey)||0);
+    const remember=()=>scrolls.current.set(routeKey,window.scrollY);
+    window.addEventListener("scroll",remember,{passive:true});
+    return()=>window.removeEventListener("scroll",remember);
+  },[routeKey,date,phoneUI]);
+  const panes=[{key:routeKey,route},...recent.filter(x=>x.date===date&&x.key!==routeKey)];
+  const view=key=>{setTab(key);setTag("");setBlog("");setFilterType("all");setMobile(false)};
   const browseBlog=name=>{setBlog(name);setTag("");setTab("dashboard");setFilterType("all");setDrawer(false);setMobile(false)};
   const browseTag=name=>{name=name.trim().replace(/^#/,"").trim();if(!name)return;rememberQuery(name);setVisit(v=>v+1);setTag(name);setBlog("");setTab("explore");setFilterType("all");setDrawer(false);setMobile(false)};
   const browseType=type=>{setFilterType(type);setTab("dashboard");setTag("");setBlog("")};
@@ -93,7 +132,7 @@ function App(){
   const matchingBlogs=[...new Set([...(search.trim()?[validBlog(search.replace(/^@/,""))]:[]),...followed.filter(x=>x.includes(search.toLowerCase()))])].filter(Boolean).slice(0,3);
   const submitImport=e=>{e.preventDefault();const value=importValue.trim().replace(/^#/,"");if(!value){setImportError("Enter a blog or tag.");return}if(importMode==="blog"){const name=validBlog(value);if(!name){setImportError("Enter a valid Tumblr blog name.");return}if(!followed.includes(name))toggleFollow(name);browseBlog(name)}else{browseTag(value)}setImportError("");setImportValue("")};
   const title=tab==="explore"?"Explore":tab==="likes"?"Likes":tab==="saved"?"Saved posts":tab==="notes"?"Posts":"Dashboard";
-  return <div data-tm-ui-release="era-v3" className={"app classic immersive"+(night?" night":"")+(phoneUI?" has-iphone-ui":"")}>
+  return <div data-tm-ui-release="era-v4" data-period={date<"2011"?"early":date<"2014"?"classic":"late"} className={"app classic immersive"+(night?" night":"")+(phoneUI?" has-iphone-ui":"")}>
     {account.error&&account.error!=="Profile connection unavailable"&&<div role="alert" className="era-account-error">{account.error}</div>}
     {phoneUI?<MobileTumblr account={account} date={date} tab={tab} blog={blog} tag={tag} filterType={filterType} followed={followed} notes={userNotes} suggestedTags={candidateTags} onToggleFollow={toggleFollow} onView={view} onTag={browseTag} onBlog={browseBlog} onType={browseType} onNewText={()=>setShowEditor(true)} onPrefs={()=>{setToolTab("settings");setDrawer(true)}} onTime={()=>{setToolTab("time");setDrawer(true)}}/>:<>
     <header className="classic-topbar"><div className="classic-top-inner">
@@ -126,8 +165,11 @@ function App(){
           {formats.map(([kind,label,Icon])=><button key={kind} onClick={()=>kind==="text"?setShowEditor(true):browseType(kind)} title={kind==="text"?"Create a local draft":"Show "+label.toLowerCase()+" posts"}><span className={"classic-composer-icon "+kind}>{kind==="text"?<span>Aa</span>:<Icon size={24} strokeWidth={2.6}/>}</span><small>{label}</small></button>)}
         </div></div>}
         {tab==="notes"?<section className="classic-notes"><div className="classic-page-heading"><h1>Posts</h1><p>Your private drafts</p></div><button onClick={()=>setShowEditor(true)} className="classic-new-note"><Plus size={16}/> New post</button>{userNotes.length===0?<p className="classic-no-notes">No drafts yet.</p>:userNotes.map(p=><article key={p.id} className="classic-note"><small>{p.date}</small><h2>{p.title||"Untitled"}</h2><p>{p.text}</p><span>{p.tags?.map(t=>"#"+t).join(" ")}</span></article>)}</section>:
-         <><div className={"classic-bar"+(tab==="dashboard"&&!blog&&filterType==="all"?" era-home":"")}><h1>{title}{blog&&<span> / {blog}</span>}{tag&&<span> / #{tag}</span>}{filterType!=="all"&&<span> / {filterType} posts</span>}</h1>{(blog||tag||filterType!=="all")&&<button onClick={()=>view("dashboard")}>Clear <X size={12}/></button>}</div>
-         <LiveArchive key={visit} account={account} immersive date={date} tab={tab} initialBlog={blog} initialTag={tag} onBlog={browseBlog} onTag={browseTag} followed={followed} onToggleFollow={toggleFollow} initialType={filterType}/></>}
+         <><div className={"classic-bar"+(tab==="dashboard"&&!blog&&filterType==="all"?" era-home":"")}><h1>{title}{blog&&<span> / {blog}</span>}{tag&&<span> / #{tag}</span>}{filterType!=="all"&&<span> / {filterType} posts</span>}</h1>{(blog||tag||filterType!=="all")&&<button onClick={()=>history.state?.tumblrRoute&&recent.length>1?history.back():view("dashboard")}>‹ Back</button>}</div>
+         </>}
+         {panes.filter(p=>p.route.tab!=="notes").map(({key,route:r})=><div key={key} hidden={key!==routeKey}>
+           <LiveArchive account={account} immersive date={date} tab={r.tab} initialBlog={r.blog} initialTag={r.tag} onBlog={browseBlog} onTag={browseTag} followed={followed} onToggleFollow={toggleFollow} initialType={r.filterType}/>
+         </div>)}
       </div>
       <aside className="classic-sidebar">
         <div className="classic-profile"><button type="button" className="tm-account-sidebar-button classic-profile-top" onClick={()=>setAccountOpen(true)}>
