@@ -143,8 +143,7 @@ function App(){
         <button className={tab==="dashboard"?"active":""} onClick={()=>view("dashboard")}><Home size={14}/> Dashboard</button>
         <button className={tab==="explore"?"active":""} onClick={()=>view("explore")}><Compass size={14}/> Explore</button>
         <button className={tab==="likes"?"active":""} onClick={()=>view("likes")}><Heart size={14}/> Likes</button>
-        <button className={tab==="saved"?"active":""} onClick={()=>view("saved")}><Bookmark size={14}/> Saved</button>
-      </nav>
+        </nav>
       <div className="tm-search-wrap" ref={searchRef}>
       <form className="classic-global-search" onSubmit={goSearch} role="search"><Search size={15}/><input aria-label="Search Tumblr tags" value={search} onFocus={()=>setSearchOpen(true)} onKeyDown={e=>{if(e.key==="Escape")setSearchOpen(false)}} onChange={e=>{setSearch(e.target.value);setSearchOpen(true)}} placeholder="Search tags" autoComplete="off" /></form>
       {searchOpen&&<div className="tm-search-popup">
@@ -157,15 +156,11 @@ function App(){
     </div>
       <div className="classic-top-utils">
         <button title="Preferences" aria-label="Preferences" onClick={()=>{setToolTab("settings");setDrawer(true)}} className="tm-secret-trigger"><Settings size={20}/></button>
-        <button className="tm-secret-trigger" onClick={()=>{setToolTab("time");setDrawer(true)}} title="Time Machine" aria-label="Open Time Machine" aria-haspopup="dialog"><Clock3 size={17}/></button>
         <button className="classic-menu" onClick={()=>setMobile(!mobile)} title="Open menu" aria-label="Open navigation"><Menu size={20}/></button>
       </div>
     </div></header>
     <div className="classic-shell">
       <div className="classic-main-col">
-        {tab!=="notes"&&<div className="classic-composer"><button className="classic-avatar" onClick={()=>setAccountOpen(true)} title="Your account">{account.status.signedIn&&account.profile.avatar?<img src={account.profile.avatar} alt="" style={{width:"100%",height:"100%",objectFit:"cover"}}/>:"t"}</button><div className="classic-composer-card">
-          {formats.map(([kind,label,Icon])=><button key={kind} onClick={()=>kind==="text"?setShowEditor(true):browseType(kind)} title={kind==="text"?"Create a local draft":"Show "+label.toLowerCase()+" posts"}><span className={"classic-composer-icon "+kind}>{kind==="text"?<span>Aa</span>:<Icon size={24} strokeWidth={2.6}/>}</span><small>{label}</small></button>)}
-        </div></div>}
         {tab==="notes"?<section className="classic-notes"><div className="classic-page-heading"><h1>Posts</h1><p>Your private drafts</p></div><button onClick={()=>setShowEditor(true)} className="classic-new-note"><Plus size={16}/> New post</button>{userNotes.length===0?<p className="classic-no-notes">No drafts yet.</p>:userNotes.map(p=><article key={p.id} className="classic-note"><small>{p.date}</small><h2>{p.title||"Untitled"}</h2><p>{p.text}</p><span>{p.tags?.map(t=>"#"+t).join(" ")}</span></article>)}</section>:
          <><div className={"classic-bar"+(tab==="dashboard"&&!blog&&filterType==="all"?" era-home":"")}><h1>{title}{blog&&<span> / {blog}</span>}{tag&&<span> / #{tag}</span>}{filterType!=="all"&&<span> / {filterType} posts</span>}</h1>{(blog||tag||filterType!=="all")&&<button onClick={()=>history.state?.tumblrRoute&&recent.length>1?history.back():view("dashboard")}>‹ Back</button>}</div>
          </>}
@@ -174,19 +169,29 @@ function App(){
          </div>)}
       </div>
       <aside className="classic-sidebar">
-        <div className="classic-profile"><button type="button" className="tm-account-sidebar-button classic-profile-top" onClick={()=>setAccountOpen(true)}>
+        <nav className="desk-shortcuts">
+          <button onClick={()=>view("dashboard")}><Home/>Dashboard</button>
+          <button onClick={()=>view("likes")}><Heart/>Liked posts</button>
+          <button onClick={()=>document.getElementById("desk-following").scrollIntoView({block:"center"})}><Users/>Following</button>
+        </nav>
+        <section className="classic-sidebox classic-tag-section"><h2>Tags</h2><div className="classic-tags">{candidateTags.slice(0,4).map(t=><button key={t} onClick={()=>browseTag(t)}><Tag size={13}/>{t}</button>)}</div></section>
+        <Radar key={date} date={date} topic={candidateTags[0]||"photography"} followed={followed} onBlog={browseBlog} onFollow={toggleFollow}/>
+        <div className="desk-clock"><button className="tm-secret-trigger" onClick={()=>{setToolTab("time");setDrawer(true)}} title="Time Machine" aria-label="Open Time Machine" aria-haspopup="dialog"><Clock3 size={17}/></button>
+        <button onClick={()=>{setToolTab("time");setDrawer(true)}}>{new Date(date+"T00:00:00Z").toLocaleDateString("en-US",{month:"short",year:"numeric",timeZone:"UTC"})} ▾</button></div>
+        <div id="desk-following"><div className="classic-profile"><button type="button" className="tm-account-sidebar-button classic-profile-top" onClick={()=>setAccountOpen(true)}>
   <span className="tm-account-sidebar-image">{account.status.signedIn&&account.profile.avatar?<img src={account.profile.avatar} alt=""/>:"t"}</span>
   <span className="tm-account-sidebar-label"><strong>{account.profile.handle}</strong><small>{account.status.signedIn?"Account":"Sign in"}</small></span>
  </button>
           <div className="classic-community"><div className="classic-community-count"><Users size={13}/> Following <strong>{followed.length}</strong> {followed.length===1?"blog":"blogs"}</div><button onClick={()=>{setToolTab("import");setDrawer(true)}}><Plus size={14}/> Find blogs <ChevronRight size={13}/></button></div>
           <nav>
-          <button onClick={()=>view("dashboard")}><Home size={15}/> Dashboard <ChevronRight size={12}/></button>
-          <button onClick={()=>view("likes")}><Heart size={15}/> Liked {Object.keys(likes).length.toLocaleString()} {Object.keys(likes).length===1?"post":"posts"} <ChevronRight size={12}/></button>
           <button onClick={()=>view("saved")}><Bookmark size={15}/> Saved posts <ChevronRight size={12}/></button>
           <button onClick={()=>view("notes")}><Type size={15}/> Posts <ChevronRight size={12}/></button>
         </nav></div>
-        <section className="classic-sidebox classic-tag-section"><h2><Compass size={14}/> TAGS</h2><div className="classic-tags">{candidateTags.slice(0,4).map(t=><button key={t} onClick={()=>browseTag(t)}><Tag size={13}/>{t}</button>)}</div></section>
-        <Radar key={date} date={date} topic={candidateTags[0]||"photography"} followed={followed} onBlog={browseBlog} onFollow={toggleFollow}/>
+        </div>
+        {tab!=="notes"&&<details className="desk-formats"><summary>Post types & drafts</summary><div className="classic-composer"><div className="classic-composer-card">
+          {formats.map(([kind,label,Icon])=><button key={kind} onClick={()=>kind==="text"?setShowEditor(true):browseType(kind)} title={kind==="text"?"Create a local draft":"Show "+label.toLowerCase()+" posts"}><span className={"classic-composer-icon "+kind}>{kind==="text"?<span>Aa</span>:<Icon size={24} strokeWidth={2.6}/>}</span><small>{label}</small></button>)}
+        </div></div>
+        </details>}
         <section className="classic-sidebox classic-blog-section"><h2><Bookmark size={14}/> BLOGS</h2>{followed.slice(0,7).map(name=><div className="classic-blogrow" key={name}><button onClick={()=>browseBlog(name)}><span className="classic-mini-avatar">{name[0].toUpperCase()}</span>{name}</button><button onClick={()=>toggleFollow(name)} title={"Remove "+name}><X size={12}/></button></div>)}<div className="classic-addblog"><input aria-label="Add Tumblr username" id="newblog" placeholder="Follow a blog" maxLength={64} onKeyDown={e=>{if(e.key==="Enter"){const val=validBlog(e.currentTarget.value);if(val){if(!followed.includes(val))toggleFollow(val);e.currentTarget.value=""}}}}/><small>Type a username and press Enter</small></div></section>
       </aside>
     </div>

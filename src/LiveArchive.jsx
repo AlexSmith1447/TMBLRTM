@@ -377,7 +377,8 @@ function Archive({date,tab,initialTag,initialBlog,onTag,onBlog,followed=[],onTog
  const names=useMemo(()=>[...new Set(followed.filter(validBlog))].slice(0,6),[followed.join("|")]);
  const namesKey=names.join("|");
  const singleName=isBlog?initialBlog:null;
- const effectiveTag=initialTag||"nostalgia";
+ const starter=isDashboard&&!mobileMode&&initialType==="all"&&namesKey==="staff";
+ const effectiveTag=starter?"photography":initialTag||"nostalgia";
  useEffect(()=>{let active=true;fetch("/api/tumblr?mode=status").then(r=>r.json()).then(data=>{if(active)setConfigured(!!data.configured)}).catch(()=>{if(active)setConfigured(false)});return()=>{active=false}},[]);
  useEffect(()=>{setType(initialType)},[initialType]);
  useEffect(()=>{setMonth(null);setActiveTheme(read("tm-blog-themes",{})[singleName]||themeFor(singleName))},[singleName]);
@@ -388,7 +389,7 @@ function Archive({date,tab,initialTag,initialBlog,onTag,onBlog,followed=[],onTog
  },[initialBlog,isBlog]);
  const before=Math.min(cutoff(date),month?monthEnd(month):Infinity);
  const from=month?monthStart(month):null;
- const queryKey=[date,tab,initialBlog,initialTag,namesKey,month,configured].join("::");
+ const queryKey=[date,tab,initialBlog,initialTag,namesKey,month,configured,starter].join("::");
  const requestOne=async ({name,tag,offset=0,beforeValue,batch=12,signal})=>{
   const data=await fetchPage({blog:name,tag,before:beforeValue,offset,limit:batch,signal});
   const good=data.posts.filter(p=>p.date&&p.date<=date&&(!from||p.timestamp>=from));
@@ -400,7 +401,7 @@ function Archive({date,tab,initialTag,initialBlog,onTag,onBlog,followed=[],onTog
   const controller=new AbortController();requestGuard.current?.abort();requestGuard.current=controller;
   setMoreLoading(false);setMisses(0);setPosts([]);setCursors({});setError("");setPartial("");setLoading(true);
   const run=async()=>{
-   const sources=isDashboard?names.map(name=>({name})):isBlog?[{name:singleName}]:[{tag:effectiveTag}];
+   const sources=starter?[{tag:effectiveTag}]:isDashboard?names.map(name=>({name})):isBlog?[{name:singleName}]:[{tag:effectiveTag}];
    if(!sources.length){setLoading(false);return}
    const results=await Promise.allSettled(sources.map(x=>requestOne({...x,beforeValue:before,signal:controller.signal,batch:12})));
    if(controller.signal.aborted)return;
@@ -444,7 +445,7 @@ function Archive({date,tab,initialTag,initialBlog,onTag,onBlog,followed=[],onTog
  return <section className={"tt-live"+(immersive?" tt-immersive":"")+(mobileMode?" tm-native-mobile":"")+(isBlog?" tm-blog-feed theme-"+activeTheme:"")}>
   {isBlog&&<BlogHeader name={singleName} info={blogInfo} followed={followed.includes(singleName)} onToggle={onToggleFollow||(()=>{})} month={month} onMonth={setMonth} cutoffDate={date} onThemeChange={setActiveTheme}/>}
   {isDashboard&&names.length===0&&<FeedEmpty message="Follow some blogs using the sidebar, then their posts will appear here." icon={Users}/>}
-  {isDashboard&&names.length>0&&<div className="tm-feed-source"><Users size={13}/> Following {names.length} {names.length===1?"blog":"blogs"} <span>·</span> <button onClick={()=>onBlog(names[0])}>View {names[0]} <ArrowRight size={12}/></button></div>}
+  {isDashboard&&!starter&&names.length>0&&<div className="tm-feed-source"><Users size={13}/> Following {names.length} {names.length===1?"blog":"blogs"} <span>·</span> <button onClick={()=>onBlog(names[0])}>View {names[0]} <ArrowRight size={12}/></button></div>}
   {(isTag||isBlog||type!=="all")&&<div className="tt-filterrow">
     <span className="tt-post-count">{isTag?"#"+effectiveTag:isBlog?singleName:"Posts"} {loading?"":viewPosts.length+" posts"}</span>
     <div className="tt-filtertools">

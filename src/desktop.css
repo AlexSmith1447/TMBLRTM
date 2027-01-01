@@ -49,3 +49,33 @@
  .app[data-layout] .classic-profile .classic-community,.app[data-layout] .classic-profile .classic-community button{font-size:14px}
  .app[data-layout] .tt-post-paper .tt-post-head,.app[data-layout] .tt-post-paper .tt-post-blog,.app[data-layout] .tt-post-paper .tt-post-tags button{font-size:14px}
 }
+.desk-shortcuts{background:#395671;border-radius:7px;overflow:hidden;box-shadow:0 1px 2px #142b4099}
+.desk-shortcuts button,.app[data-layout] .classic-tags button{width:100%;display:flex;align-items:center;gap:10px;height:44px;padding:0 13px;color:#dae5ef;background:#395671;border:none;border-top:1px solid #ffffff20;border-bottom:1px solid #203d59;text-shadow:0 1px #15293d;font:bold 16px Arial}
+.desk-shortcuts svg{width:20px;height:20px;color:#9db5cb;fill:#9db5cb}
+.desk-shortcuts button:hover{background:#466482}
+.desk-clock,.desk-formats{display:flex;align-items:center;margin:18px 0;color:#bdccdb;font:bold 14px Arial}
+.desk-clock button{display:flex;align-items:center;background:none;border:0;color:inherit;cursor:pointer}
+.desk-formats summary{cursor:pointer}
+.desk-formats .classic-composer-card{display:grid;grid-template-columns:repeat(3,1fr);width:100%;padding:6px}
+.desk-formats .classic-composer-card button{padding:6px;min-width:0}
+.desk-formats .classic-composer{margin:12px 0}
+@media(min-width:960px){
+ .app[data-layout] .classic-shell{grid-template-columns:minmax(0,1fr) 26%;gap:36px}
+ .app[data-layout] .classic-top-utils{width:auto;min-width:0;gap:0}
+ .app[data-layout] .classic-topnav button{font-size:18px}
+ .app[data-layout] .classic-top-inner{gap:12px}
+ .app[data-layout] .classic-tag-section h2,.app[data-layout] .desk-radar h2{font:bold 17px Arial;text-transform:none;letter-spacing:normal;padding:0;border:0;margin:20px 4px 8px;color:#dae5ef}
+ .app[data-layout] .desk-radar{font-size:16px}
+ .app[data-layout] .desk-radar h2 button{padding:0}
+ .app[data-layout] .tt-immersive:not(.tm-blog-feed) .tt-post-head{padding:15px 0 15px 20px}
+ .app[data-layout] .tt-immersive:not(.tm-blog-feed) .tm-author{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+ .app[data-layout] .tt-immersive:not(.tm-blog-feed) .tm-author small{margin-left:auto;font:14px Arial}
+ .app[data-layout] .tt-immersive:not(.tm-blog-feed) .tt-post-blog{font:bold 16px Arial}
+ .app[data-layout] .tt-immersive:not(.tm-blog-feed) .tt-post-tags button{font-size:15px}
+}
+@media(min-width:960px){
+ .app[data-layout] .tt-immersive:not(.tm-blog-feed) .tt-post-head .tm-author{flex-direction:row;width:100%;min-width:0;flex-wrap:nowrap}
+ .app[data-layout] .tt-immersive:not(.tm-blog-feed) .tm-author small{white-space:nowrap}
+ .app[data-layout] .tt-immersive:not(.tm-blog-feed) .tm-author button{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+ .app[data-layout=Expanded] .classic-shell{padding-left:min(2.8vw,44px)}
+}
