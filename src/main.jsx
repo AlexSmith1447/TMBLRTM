@@ -1,6 +1,6 @@
 import React,{useLayoutEffect,useEffect,useState,useRef,useMemo} from "react";
 import {createRoot} from "react-dom/client";
-import {Home,Compass,Tag,Heart,Bookmark,CalendarDays,Users,ChevronRight,Menu,Sun,Moon,Info,Camera,Quote,Type,Link2,MessageSquare,Video,Headphones,Plus,ExternalLink,X,ArrowLeft,ArrowRight,Search,Clock3,SlidersHorizontal,BookOpen,Archive,Check} from "lucide-react";
+import {Home,Compass,Tag,Heart,Bookmark,CalendarDays,Users,ChevronRight,Menu,Sun,Moon,Info,Camera,Quote,Type,Link2,MessageSquare,Video,Headphones,Plus,ExternalLink,X,ArrowLeft,ArrowRight,Search,Clock3,Settings,BookOpen,Archive,Check} from "lucide-react";
 import {matches,rememberQuery} from "./browsing.js";
 import LiveArchive from "./LiveArchive.jsx";
 import MobileTumblr from "./MobileTumblr.jsx";
@@ -14,6 +14,7 @@ import "./iphone2012.css";
 import "./discovery.css";
 import "./era.css";
 import "./stream.css";
+import {useDesktop,Radar} from "./Desktop";
 
 const read=(key,def)=>{try{return JSON.parse(localStorage.getItem(key))??def}catch{return def}};
 const userDate=()=>{
@@ -35,6 +36,7 @@ function DateSlider({date,draft}){
  </label>
 }
 function App(){
+  const desktop=useDesktop();
   const account=usePseudoAccount();
   const [accountOpen,setAccountOpen]=useState(false);
   const [date,setDate]=useState(userDate);
@@ -132,7 +134,7 @@ function App(){
   const matchingBlogs=[...new Set([...(search.trim()?[validBlog(search.replace(/^@/,""))]:[]),...followed.filter(x=>x.includes(search.toLowerCase()))])].filter(Boolean).slice(0,3);
   const submitImport=e=>{e.preventDefault();const value=importValue.trim().replace(/^#/,"");if(!value){setImportError("Enter a blog or tag.");return}if(importMode==="blog"){const name=validBlog(value);if(!name){setImportError("Enter a valid Tumblr blog name.");return}if(!followed.includes(name))toggleFollow(name);browseBlog(name)}else{browseTag(value)}setImportError("");setImportValue("")};
   const title=tab==="explore"?"Explore":tab==="likes"?"Likes":tab==="saved"?"Saved posts":tab==="notes"?"Posts":"Dashboard";
-  return <div data-tm-ui-release="era-v4" data-period={date<"2011"?"early":date<"2014"?"classic":"late"} className={"app classic immersive"+(night?" night":"")+(phoneUI?" has-iphone-ui":"")}>
+  return <div {...(phoneUI?{}:desktop.attrs)} data-tm-ui-release="era-v4" data-period={date<"2011"?"early":date<"2014"?"classic":"late"} className={"app classic immersive"+(night?" night":"")+(phoneUI?" has-iphone-ui":"")}>
     {account.error&&account.error!=="Profile connection unavailable"&&<div role="alert" className="era-account-error">{account.error}</div>}
     {phoneUI?<MobileTumblr account={account} date={date} tab={tab} blog={blog} tag={tag} filterType={filterType} followed={followed} notes={userNotes} suggestedTags={candidateTags} onToggleFollow={toggleFollow} onView={view} onTag={browseTag} onBlog={browseBlog} onType={browseType} onNewText={()=>setShowEditor(true)} onPrefs={()=>{setToolTab("settings");setDrawer(true)}} onTime={()=>{setToolTab("time");setDrawer(true)}}/>:<>
     <header className="classic-topbar"><div className="classic-top-inner">
@@ -144,7 +146,7 @@ function App(){
         <button className={tab==="saved"?"active":""} onClick={()=>view("saved")}><Bookmark size={14}/> Saved</button>
       </nav>
       <div className="tm-search-wrap" ref={searchRef}>
-      <form className="classic-global-search" onSubmit={goSearch} role="search"><Search size={15}/><input aria-label="Search Tumblr tags" value={search} onFocus={()=>setSearchOpen(true)} onKeyDown={e=>{if(e.key==="Escape")setSearchOpen(false)}} onChange={e=>{setSearch(e.target.value);setSearchOpen(true)}} placeholder="Search Tumblr" autoComplete="off" /></form>
+      <form className="classic-global-search" onSubmit={goSearch} role="search"><Search size={15}/><input aria-label="Search Tumblr tags" value={search} onFocus={()=>setSearchOpen(true)} onKeyDown={e=>{if(e.key==="Escape")setSearchOpen(false)}} onChange={e=>{setSearch(e.target.value);setSearchOpen(true)}} placeholder="Search tags" autoComplete="off" /></form>
       {searchOpen&&<div className="tm-search-popup">
         <div className="tm-search-title">Tags</div>
         {suggestions.map((name,i)=><button type="button" key={name} className="tm-search-suggestion" onClick={()=>{browseTag(name);setSearchOpen(false);setSearch("")}}><span className={"tm-search-icon n"+i}>#</span><span><strong>{name}</strong><small>Browse posts</small></span><ChevronRight size={13}/></button>)}
@@ -154,7 +156,7 @@ function App(){
       </div>}
     </div>
       <div className="classic-top-utils">
-        <button title="Preferences" aria-label="Preferences" onClick={()=>{setToolTab("settings");setDrawer(true)}} className="tm-secret-trigger"><SlidersHorizontal size={16}/></button>
+        <button title="Preferences" aria-label="Preferences" onClick={()=>{setToolTab("settings");setDrawer(true)}} className="tm-secret-trigger"><Settings size={20}/></button>
         <button className="tm-secret-trigger" onClick={()=>{setToolTab("time");setDrawer(true)}} title="Time Machine" aria-label="Open Time Machine" aria-haspopup="dialog"><Clock3 size={17}/></button>
         <button className="classic-menu" onClick={()=>setMobile(!mobile)} title="Open menu" aria-label="Open navigation"><Menu size={20}/></button>
       </div>
@@ -183,7 +185,8 @@ function App(){
           <button onClick={()=>view("saved")}><Bookmark size={15}/> Saved posts <ChevronRight size={12}/></button>
           <button onClick={()=>view("notes")}><Type size={15}/> Posts <ChevronRight size={12}/></button>
         </nav></div>
-        <section className="classic-sidebox classic-tag-section"><h2><Compass size={14}/> TAGS</h2><div className="classic-tags">{candidateTags.slice(0,8).map(t=><button key={t} onClick={()=>browseTag(t)}><Tag size={13}/>{t}</button>)}</div></section>
+        <section className="classic-sidebox classic-tag-section"><h2><Compass size={14}/> TAGS</h2><div className="classic-tags">{candidateTags.slice(0,4).map(t=><button key={t} onClick={()=>browseTag(t)}><Tag size={13}/>{t}</button>)}</div></section>
+        <Radar key={date} date={date} topic={candidateTags[0]||"photography"} followed={followed} onBlog={browseBlog} onFollow={toggleFollow}/>
         <section className="classic-sidebox classic-blog-section"><h2><Bookmark size={14}/> BLOGS</h2>{followed.slice(0,7).map(name=><div className="classic-blogrow" key={name}><button onClick={()=>browseBlog(name)}><span className="classic-mini-avatar">{name[0].toUpperCase()}</span>{name}</button><button onClick={()=>toggleFollow(name)} title={"Remove "+name}><X size={12}/></button></div>)}<div className="classic-addblog"><input aria-label="Add Tumblr username" id="newblog" placeholder="Follow a blog" maxLength={64} onKeyDown={e=>{if(e.key==="Enter"){const val=validBlog(e.currentTarget.value);if(val){if(!followed.includes(val))toggleFollow(val);e.currentTarget.value=""}}}}/><small>Type a username and press Enter</small></div></section>
       </aside>
     </div>
@@ -199,7 +202,7 @@ function App(){
             <form className="tm-import-form" onSubmit={submitImport}><label htmlFor="tm-import-input">{importMode==="blog"?"Tumblr username or URL":"Tag"}</label><div className="tm-import-input"><span>{importMode==="blog"?"tumblr.com/":"#"}</span><input id="tm-import-input" autoComplete="off" value={importValue} onChange={e=>setImportValue(e.target.value)} placeholder={importMode==="blog"?"staff":"creepypasta"}/></div>{importError&&<p className="tm-import-error">{importError}</p>}<button type="submit"><Search size={15}/> Browse posts</button></form>
             <div className="tm-tool-intro"><h3>Quick access</h3></div><div className="tm-import-shortcuts">{followed.slice(0,10).map(name=><button key={name} onClick={()=>browseBlog(name)}>{name} <ChevronRight size={13}/></button>)}</div>
           </>}
-          {toolTab==="settings"&&<><div className="tm-tool-intro"><h3>Preferences</h3><p>Options for your personal time machine.</p></div><button className="tm-setting-row" onClick={()=>setNight(!night)}><span>{night?<Moon size={19}/>:<Sun size={19}/>} Dashboard appearance<small>{night?"Nighttime navy":"Classic navy"}</small></span><strong>{night?"Night":"Classic"}</strong></button><div className="tm-disclaimer"><Info size={16}/><p>This is an independent website, not official Tumblr. Posts come from the public Tumblr API. The cutoff hides later posts but does not reconstruct old note counts, edited posts, or deleted media. When signed in, follows, likes, bookmarks, and drafts are saved in your private website account. Guest activity remains on this device.</p></div><a className="tm-repo-link" href="https://github.com/AlexSmith1447/TMBLRTM" target="_blank" rel="noopener noreferrer">Project source <ExternalLink size={14}/></a></>}
+          {toolTab==="settings"&&<><div className="tm-tool-intro"><h3>Preferences</h3><p>Options for your personal time machine.</p></div>{!phoneUI&&desktop.controls}<button className="tm-setting-row" onClick={()=>setNight(!night)}><span>{night?<Moon size={19}/>:<Sun size={19}/>} Dashboard appearance<small>{night?"Nighttime navy":"Classic navy"}</small></span><strong>{night?"Night":"Classic"}</strong></button><div className="tm-disclaimer"><Info size={16}/><p>This is an independent website, not official Tumblr. Posts come from the public Tumblr API. The cutoff hides later posts but does not reconstruct old note counts, edited posts, or deleted media. When signed in, follows, likes, bookmarks, and drafts are saved in your private website account. Guest activity remains on this device.</p></div><a className="tm-repo-link" href="https://github.com/AlexSmith1447/TMBLRTM" target="_blank" rel="noopener noreferrer">Project source <ExternalLink size={14}/></a></>}
         </div>
         <div className="tm-drawer-footer"><button onClick={()=>setDrawer(false)}><Check size={16}/> Done</button></div>
       </aside>
